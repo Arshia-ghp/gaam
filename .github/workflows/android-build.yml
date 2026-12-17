@@ -57,29 +57,432 @@ jobs:
           echo "project_dir=$PROJECT_DIR" >> "$GITHUB_OUTPUT"
           echo "Building project at: $PROJECT_DIR"
 
-      - name: Inspect UI and report source before feature updates
+      - name: Set up Java 17
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+
+      - name: Set up Android SDK
+        uses: android-actions/setup-android@v4
+
+      - name: Install Android SDK packages
+        run: sdkmanager --install "platforms;android-36" "build-tools;36.0.0" "platform-tools"
+
+      - name: Set up Gradle 8.13
+        uses: gradle/actions/setup-gradle@v6
+        with:
+          gradle-version: "8.13"
+
+      - name: Patch source compatibility and report renderer
         shell: bash
         env:
           PROJECT_DIR: ${{ steps.locate.outputs.project_dir }}
         run: |
+          set -euo pipefail
           python3 - <<'PY'
           import os
           from pathlib import Path
+
           root = Path(os.environ["PROJECT_DIR"])
-          targets = [
-              "app/src/main/java/ir/ghaam/app/ui/GhaamPalette.kt",
-              "app/src/main/java/ir/ghaam/app/ui/GhaamTheme.kt",
-              "app/src/main/java/ir/ghaam/app/ui/GhaamApp.kt",
-              "app/src/main/java/ir/ghaam/app/util/ReportImageRenderer.kt",
+
+          build_file = root / "app/build.gradle.kts"
+          build = build_file.read_text(encoding="utf-8")
+          build = build.replace("androidx.compose:compose-bom:2026.12.00", "androidx.compose:compose-bom:2026.04.01")
+          build = build.replace("androidx.lifecycle:lifecycle-runtime-ktx:2.11.1", "androidx.lifecycle:lifecycle-runtime-ktx:2.10.0")
+          legacy = '    kotlinOptions { jvmTarget = "17" }'
+          if legacy in build:
+              build = build.replace(legacy, "", 1)
+              marker = "\nksp {"
+              if marker not in build:
+                  raise SystemExit("KSP block missing in app/build.gradle.kts")
+              block = '\nkotlin {\n    compilerOptions {\n        jvmTarget.set(org.jetbrains.kotlin.gradle.dsl.JvmTarget.JVM_17)\n    }\n}\n\nksp {'
+              build = build.replace(marker, block, 1)
+          elif "compilerOptions {" not in build:
+              raise SystemExit("Kotlin JVM target configuration not found")
+          build_file.write_text(build, encoding="utf-8")
+
+          ui_file = root / "app/src/main/java/ir/ghaam/app/ui/GhaamApp.kt"
+          if ui_file.exists():
+              ui = ui_file.read_text(encoding="utf-8")
+              old_icon = 'Icon(Icons.Default.Palette, tint = MaterialTheme.colorScheme.primary)'
+              new_icon = 'Icon(Icons.Default.Palette, contentDescription = null, tint = MaterialTheme.colorScheme.primary)'
+              if old_icon in ui:
+                  ui_file.write_text(ui.replace(old_icon, new_icon, 1), encoding="utf-8")
+
+          report_file = root / "app/src/main/java/ir/ghaam/app/util/ReportImageRenderer.kt"
+          report_lines = report_file.read_text(encoding="utf-8").splitlines()
+          start = next((i for i, line in enumerate(report_lines) if line.strip().startswith("val cardHeight = 25f + subject.height")), None)
+          if start is not None:
+              end = next((i for i in range(start, len(report_lines)) if report_lines[i].strip().startswith("PreparedStudy(")), None)
+              if end is None:
+                  raise SystemExit("PreparedStudy constructor not found after cardHeight expression")
+              replacement = [
+                  "            // Explicit Float conversions fix Kotlin 2.3 mixed numeric inference.",
+                  "            val cardHeight: Float = 25f + subject.height.toFloat() + 8f + mode.height.toFloat() + 8f +",
+                  "                (description?.height?.toFloat() ?: 0f) + (if (description != null) 8f else 0f) +",
+                  "                (time?.height?.toFloat() ?: 0f) + (if (time != null) 7f else 0f) + duration.height.toFloat() +",
+                  "                (if (tests != null) 7f + tests.height.toFloat() else 0f) + 25f",
+              ]
+              report_lines[start:end] = replacement
+          elif not any("val cardHeight: Float = 25f + subject.height.toFloat()" in line for line in report_lines):
+              raise SystemExit("Original cardHeight expression not found")
+
+          empty_fallback = "if (pageBlocks.isEmpty()) pageBlocks += mutableListOf()"
+          report_lines = [
+              "        if (pageBlocks.isEmpty()) pageBlocks.add(mutableListOf<PageBlock>())"
+              if line.strip() == empty_fallback else line
+              for line in report_lines
           ]
-          for rel in targets:
-              path = root / rel
-              print("\\n========== " + rel + " ==========")
-              if path.exists():
-                  print(path.read_text(encoding="utf-8"))
-              else:
-                  print("FILE_NOT_FOUND")
+          report_file.write_text("\n".join(report_lines) + "\n", encoding="utf-8")
+          print("Applied Kotlin compile fixes to ReportImageRenderer.kt.")
           PY
 
-      - name: Finish source inspection
-        run: echo "Source inspection complete."
+      - name: Patch requested UI refinements
+        shell: bash
+        env:
+          PROJECT_DIR: \${{ steps.locate.outputs.project_dir }}
+        run: |
+          set -euo pipefail
+          python3 - <<'PY'
+          import os
+          from pathlib import Path
+
+          root = Path(os.environ["PROJECT_DIR"])
+
+          # A coordinated set of light/dark palettes for readable daily reports.
+          palette_source = r'''package ir.ghaam.app.ui
+
+          import androidx.compose.material3.darkColorScheme
+          import androidx.compose.material3.lightColorScheme
+          import androidx.compose.ui.graphics.Color
+
+          private fun color(hex: String): Color = Color(android.graphics.Color.parseColor(hex))
+
+          data class GhaamPalette(
+              val id: String,
+              val name: String,
+              val darkBackground: Color,
+              val darkSurface: Color,
+              val darkCard: Color,
+              val darkPrimary: Color,
+              val darkAccent: Color,
+              val darkText: Color,
+              val darkMuted: Color,
+              val lightBackground: Color,
+              val lightSurface: Color,
+              val lightCard: Color,
+              val lightPrimary: Color,
+              val lightAccent: Color,
+              val lightText: Color,
+              val lightMuted: Color,
+              val samples: List<Color>
+          ) {
+              private fun readableContentColor(background: Color): Color {
+                  fun luminance(value: Color): Double {
+                      fun linear(channel: Float): Double = if (channel <= 0.04045f) {
+                          (channel / 12.92f).toDouble()
+                      } else {
+                          Math.pow(((channel + 0.055f) / 1.055f).toDouble(), 2.4)
+                      }
+                      return 0.2126 * linear(value.red) +
+                          0.7152 * linear(value.green) +
+                          0.0722 * linear(value.blue)
+                  }
+                  val backgroundLuminance = luminance(background)
+                  val darkContent = color("#17231D")
+                  val lightContent = color("#FFFFFF")
+                  val darkContrast = (backgroundLuminance + 0.05) / (luminance(darkContent) + 0.05)
+                  val lightContrast = 1.05 / (backgroundLuminance + 0.05)
+                  return if (darkContrast >= lightContrast) darkContent else lightContent
+              }
+
+              fun scheme(dark: Boolean) = if (dark) {
+                  darkColorScheme(
+                      primary = darkPrimary,
+                      onPrimary = readableContentColor(darkPrimary),
+                      secondary = darkAccent,
+                      onSecondary = readableContentColor(darkAccent),
+                      background = darkBackground,
+                      onBackground = darkText,
+                      surface = darkSurface,
+                      onSurface = darkText,
+                      surfaceVariant = darkCard,
+                      onSurfaceVariant = darkMuted,
+                      outline = darkMuted.copy(alpha = 0.45f),
+                      error = color("#F28B82")
+                  )
+              } else {
+                  lightColorScheme(
+                      primary = lightPrimary,
+                      onPrimary = readableContentColor(lightPrimary),
+                      secondary = lightAccent,
+                      onSecondary = readableContentColor(lightAccent),
+                      background = lightBackground,
+                      onBackground = lightText,
+                      surface = lightSurface,
+                      onSurface = lightText,
+                      surfaceVariant = lightCard,
+                      onSurfaceVariant = lightMuted,
+                      outline = lightMuted.copy(alpha = 0.45f),
+                      error = color("#B3261E")
+                  )
+              }
+
+              fun background(dark: Boolean) = if (dark) darkBackground else lightBackground
+              fun surface(dark: Boolean) = if (dark) darkSurface else lightSurface
+              fun card(dark: Boolean) = if (dark) darkCard else lightCard
+              fun accent(dark: Boolean) = if (dark) darkAccent else lightAccent
+          }
+
+          object GhaamPalettes {
+              val all = listOf(
+                  GhaamPalette(
+                      "forest", "سرمه‌ای و برنز",
+                      color("#141D2B"), color("#202D40"), color("#2D3C52"), color("#8EA6C9"), color("#D6B77D"), color("#F2F4F8"), color("#C2CBD9"),
+                      color("#F1F3F6"), color("#FAFBFC"), color("#E4EAF1"), color("#4B607D"), color("#AD8551"), color("#243144"), color("#68778A"),
+                      listOf(color("#141D2B"), color("#8EA6C9"), color("#D6B77D"), color("#E4EAF1"))
+                  ),
+                  GhaamPalette(
+                      "emerald", "سبز دریایی",
+                      color("#112521"), color("#193C35"), color("#28564B"), color("#63A28F"), color("#D0B77C"), color("#F0F6F2"), color("#B8CEC5"),
+                      color("#F1F6F3"), color("#FBFCFA"), color("#E2EEE8"), color("#39705E"), color("#9D8250"), color("#233B31"), color("#697F73"),
+                      listOf(color("#112521"), color("#63A28F"), color("#D0B77C"), color("#E2EEE8"))
+                  ),
+                  GhaamPalette(
+                      "coffee", "قهوه‌ای و کرم",
+                      color("#2C1B12"), color("#493324"), color("#6F4E37"), color("#C9B39B"), color("#C9B39B"), color("#FAF6F0"), color("#D9C6B3"),
+                      color("#F5F0E9"), color("#FBF8F3"), color("#EDE2D6"), color("#6F4E37"), color("#B99870"), color("#33261F"), color("#766558"),
+                      listOf(color("#2C1B12"), color("#6F4E37"), color("#B99870"), color("#F5F0E9"))
+                  ),
+                  GhaamPalette(
+                      "gold", "سبز و طلایی",
+                      color("#05241F"), color("#0B5345"), color("#164F42"), color("#0B5345"), color("#DFB15B"), color("#F4F8F5"), color("#B9D2C7"),
+                      color("#F1F4EE"), color("#FAFCF7"), color("#E3EBDD"), color("#315C4B"), color("#A98245"), color("#24352C"), color("#687A6F"),
+                      listOf(color("#05241F"), color("#0B5345"), color("#DFB15B"), color("#E3EBDD"))
+                  ),
+                  GhaamPalette(
+                      "clay", "رز خاکی",
+                      color("#261D22"), color("#3B2B34"), color("#523B45"), color("#C88FA2"), color("#D6B58B"), color("#F7EFF2"), color("#D6C1C9"),
+                      color("#F8F2F3"), color("#FDF9FA"), color("#EFE3E7"), color("#955B6C"), color("#B38D62"), color("#382832"), color("#7D6E76"),
+                      listOf(color("#261D22"), color("#C88FA2"), color("#D6B58B"), color("#EFE3E7"))
+                  ),
+                  GhaamPalette(
+                      "sage", "سبز خزه‌ای",
+                      color("#1B2B26"), color("#304B42"), color("#43766C"), color("#B19470"), color("#76453B"), color("#F8FAE5"), color("#C2D0C1"),
+                      color("#F1F2E9"), color("#F9FAF3"), color("#E5E9DC"), color("#526C5C"), color("#A68759"), color("#26352B"), color("#68766B"),
+                      listOf(color("#1B2B26"), color("#43766C"), color("#B19470"), color("#E5E9DC"))
+                  ),
+                  GhaamPalette(
+                      "paper", "کاغذی و سرمه‌ای",
+                      color("#1D2530"), color("#293648"), color("#3A4B5D"), color("#93A8BB"), color("#D5B98C"), color("#F4F2EB"), color("#C3CED8"),
+                      color("#F3F2EC"), color("#FBFAF6"), color("#E7E8E2"), color("#526779"), color("#A88654"), color("#2B333A"), color("#737C82"),
+                      listOf(color("#1D2530"), color("#526779"), color("#D5B98C"), color("#E7E8E2"))
+                  ),
+                  GhaamPalette(
+                      "lavender", "یاسی و خاکستری",
+                      color("#231E2B"), color("#342A3E"), color("#4A3A54"), color("#B89BC9"), color("#D4A8A0"), color("#F6F0F7"), color("#D0C2D6"),
+                      color("#F5F0F7"), color("#FCF9FD"), color("#EBE2F0"), color("#795F88"), color("#AD7D83"), color("#342A3C"), color("#7C6C81"),
+                      listOf(color("#231E2B"), color("#B89BC9"), color("#D4A8A0"), color("#EBE2F0"))
+                  ),
+                  GhaamPalette(
+                      "blue", "آبی مه‌آلود",
+                      color("#13232E"), color("#1D3544"), color("#2A4A5C"), color("#79ADC0"), color("#D5AD73"), color("#F0F6F8"), color("#B7CBD2"),
+                      color("#EFF5F7"), color("#FAFCFD"), color("#E0EBEF"), color("#3F7182"), color("#A77D47"), color("#243942"), color("#667E87"),
+                      listOf(color("#13232E"), color("#79ADC0"), color("#D5AD73"), color("#E0EBEF"))
+                  )
+              )
+
+              fun find(id: String): GhaamPalette = all.firstOrNull { it.id == id } ?: all.first()
+          }
+          '''
+          palette_file = root / "app/src/main/java/ir/ghaam/app/ui/GhaamPalette.kt"
+          palette_file.write_text(palette_source, encoding="utf-8")
+
+          # Keep the add-class action immediately below its section title, not after the growing list.
+          app_file = root / "app/src/main/java/ir/ghaam/app/ui/GhaamApp.kt"
+          app = app_file.read_text(encoding="utf-8")
+          button_block = '''        item {
+              FilledTonalButton(onClick = onAddClass, modifier = Modifier.fillMaxWidth(), shape = RoundedCornerShape(17.dp)) {
+                  Icon(Icons.Default.Add, contentDescription = null)
+                  Spacer(Modifier.width(8.dp))
+                  Text("افزودن کلاس")
+              }
+          }
+          '''
+          section_block = '''        item {
+              SectionHeader(title = "کلاس‌های امروز", subtitle = "کلاس‌های حضوری یا آنلاین", icon = Icons.Default.School)
+          }
+          '''
+          # Normalize indentation to match the source's exact block.
+          button_block = button_block.replace("              ", "            ").replace("          }", "        }")
+          section_block = section_block.replace("              ", "            ").replace("          }", "        }")
+          if app.count(button_block) != 1:
+              raise SystemExit("Expected exactly one add-class button block; refusing a blind move.")
+          if app.count(section_block) != 1:
+              raise SystemExit("Expected exactly one classes section header; refusing a blind move.")
+          app = app.replace(button_block, "", 1)
+          app = app.replace(section_block, section_block + button_block, 1)
+          app_file.write_text(app, encoding="utf-8")
+
+          # Add an explicit per-page counter for study intervals, independently of image height.
+          report_file = root / "app/src/main/java/ir/ghaam/app/util/ReportImageRenderer.kt"
+          report = report_file.read_text(encoding="utf-8")
+
+          old_page_fields = '''        val isSection: Boolean = false,
+              val sectionName: String? = null
+          '''
+          old_page_fields = old_page_fields.replace("              ", "        ").replace("          ", "    ")
+          new_page_fields = '''        val isSection: Boolean = false,
+              val sectionName: String? = null,
+              val isStudyInterval: Boolean = false
+          '''
+          new_page_fields = new_page_fields.replace("              ", "        ").replace("          ", "    ")
+          if report.count(old_page_fields) != 1:
+              raise SystemExit("PageBlock fields did not match expected source.")
+          report = report.replace(old_page_fields, new_page_fields, 1)
+
+          study_block_marker = '''                    sectionName = "فعالیت‌های مطالعاتی",
+              draw = { canvas, y ->
+          '''
+          study_block_marker = study_block_marker.replace("              ", "        ")
+          if report.count(study_block_marker) != 1:
+              raise SystemExit("Could not uniquely locate study card block.")
+          report = report.replace(
+              study_block_marker,
+              '''                    sectionName = "فعالیت‌های مطالعاتی",
+                      isStudyInterval = true,
+                      draw = { canvas, y ->
+          '''.replace("              ", "        "),
+              1
+          )
+
+          counter_anchor = '''        var cursorY = firstPageContentStart()
+              var activeSection: String? = null
+          '''
+          counter_anchor = counter_anchor.replace("              ", "        ")
+          if report.count(counter_anchor) != 1:
+              raise SystemExit("Could not locate page counter initialization.")
+          report = report.replace(
+              counter_anchor,
+              '''        var cursorY = firstPageContentStart()
+                  var studyIntervalsOnPage = 0
+                  var activeSection: String? = null
+          '''.replace("              ", "        "),
+              1
+          )
+
+          old_page_check = '''            val needsNewPage = currentPage.isNotEmpty() && cursorY + block.height + keepWithNextHeight > MAX_CONTENT_Y
+          '''
+          new_page_check = '''            val reachedStudyIntervalLimit = block.isStudyInterval && studyIntervalsOnPage >= 7
+                  val exceedsHeightLimit = cursorY + block.height + keepWithNextHeight > MAX_CONTENT_Y
+                  val needsNewPage = currentPage.isNotEmpty() && (exceedsHeightLimit || reachedStudyIntervalLimit)
+          '''.replace("              ", "        ")
+          if report.count(old_page_check) != 1:
+              raise SystemExit("Could not locate existing page overflow condition.")
+          report = report.replace(old_page_check, new_page_check, 1)
+
+          reset_anchor = '''                cursorY = continuationPageContentStart()
+          '''
+          if report.count(reset_anchor) != 1:
+              raise SystemExit("Could not locate new-page cursor reset.")
+          report = report.replace(reset_anchor, reset_anchor + "                studyIntervalsOnPage = 0\\n", 1)
+
+          add_block_anchor = '''            currentPage += block
+                  cursorY += block.height
+          '''
+          add_block_anchor = add_block_anchor.replace("              ", "        ")
+          if report.count(add_block_anchor) != 1:
+              raise SystemExit("Could not locate page block append.")
+          report = report.replace(
+              add_block_anchor,
+              add_block_anchor + "            if (block.isStudyInterval) studyIntervalsOnPage++\\n",
+              1
+          )
+          report_file.write_text(report, encoding="utf-8")
+          print("Applied new palettes, fixed add-class placement, and limited each image to seven study intervals.")
+          PY
+
+      - name: Prepare permanent release signing
+        id: signing
+        shell: bash
+        env:
+          PROJECT_DIR: ${{ steps.locate.outputs.project_dir }}
+          KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+          STORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
+        run: |
+          set -euo pipefail
+          if [[ -z "${KEYSTORE_BASE64:-}" || -z "${STORE_PASSWORD:-}" || -z "${KEY_PASSWORD:-}" ]]; then
+            echo "ready=false" >> "$GITHUB_OUTPUT"
+            echo "Permanent signing secrets are not configured; signed release build will be skipped."
+            exit 0
+          fi
+
+          printf '%s' "$KEYSTORE_BASE64" | base64 --decode > "$RUNNER_TEMP/ghaam-release.jks"
+          test -s "$RUNNER_TEMP/ghaam-release.jks"
+
+          python3 - <<'PY'
+          import os
+          from pathlib import Path
+
+          def escape_property(value: str) -> str:
+              result = []
+              for ch in value:
+                  if ch == "\\": result.append("\\\\")
+                  elif ch == "\t": result.append("\\t")
+                  elif ch == "\n": result.append("\\n")
+                  elif ch == "\r": result.append("\\r")
+                  elif ch == "\f": result.append("\\f")
+                  elif ch in " =:#!": result.append("\\" + ch)
+                  else: result.append(ch)
+              return "".join(result)
+
+          root = Path(os.environ["PROJECT_DIR"])
+          keystore = str(Path(os.environ["RUNNER_TEMP"]) / "ghaam-release.jks")
+          properties = [
+              "storeFile=" + escape_property(keystore),
+              "storePassword=" + escape_property(os.environ["STORE_PASSWORD"]),
+              "keyAlias=ghaam-release",
+              "keyPassword=" + escape_property(os.environ["KEY_PASSWORD"]),
+          ]
+          (root / "keystore.properties").write_text("\n".join(properties) + "\n", encoding="utf-8")
+          PY
+
+          echo "ready=true" >> "$GITHUB_OUTPUT"
+          echo "Permanent release signing is configured for this workflow run."
+
+      - name: Build signed release APK and AAB
+        if: steps.signing.outputs.ready == 'true'
+        working-directory: ${{ steps.locate.outputs.project_dir }}
+        run: gradle --no-daemon bundleRelease assembleRelease
+
+      - name: Upload signed release APK
+        if: steps.signing.outputs.ready == 'true'
+        uses: actions/upload-artifact@v4
+        with:
+          name: ghaam-release-apk
+          path: ${{ steps.locate.outputs.project_dir }}/app/build/outputs/apk/release/*.apk
+          if-no-files-found: error
+          retention-days: 30
+
+      - name: Upload signed release AAB
+        if: steps.signing.outputs.ready == 'true'
+        uses: actions/upload-artifact@v4
+        with:
+          name: ghaam-release-aab
+          path: ${{ steps.locate.outputs.project_dir }}/app/build/outputs/bundle/release/*.aab
+          if-no-files-found: error
+          retention-days: 30
+
+      - name: Run unit tests and build debug APK
+        working-directory: ${{ steps.locate.outputs.project_dir }}
+        run: gradle --no-daemon clean testDebugUnitTest assembleDebug
+
+      - name: Upload debug APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: ghaam-debug-apk
+          path: ${{ steps.locate.outputs.project_dir }}/app/build/outputs/apk/debug/app-debug.apk
+          if-no-files-found: error
+          retention-days: 14
