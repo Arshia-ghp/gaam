@@ -47,7 +47,7 @@ jobs:
       - name: Install Android SDK packages
         run: sdkmanager --install "platforms;android-37" "build-tools;36.0.0"
 
-      - name: Set up Gradle 8.13
+      - name: Set up Gradle 9.3.1
         uses: gradle/actions/setup-gradle@v6
         with:
           gradle-version: "9.3.1"
@@ -66,7 +66,7 @@ jobs:
               1,
           )
           root = root.replace(
-              '    id("org.jetbrains.kotlin.android") version "2.3.21" apply false\\n',
+              '    id("org.jetbrains.kotlin.android") version "2.3.21" apply false\n',
               "",
               1,
           )
@@ -74,23 +74,23 @@ jobs:
 
           app_file = Path("Ghaam/app/build.gradle.kts")
           app = app_file.read_text(encoding="utf-8")
-          app = app.replace('    id("org.jetbrains.kotlin.android")\\n', "", 1)
-          app = app.replace("    compileSdk = 36\\n", "    compileSdk = 37\\n", 1)
+          app = app.replace('    id("org.jetbrains.kotlin.android")\n', "", 1)
+          app = app.replace("    compileSdk = 36\n", "    compileSdk = 37\n", 1)
 
-          legacy = '    kotlinOptions { jvmTarget = "17" }\\n'
-          marker = "\\nksp {"
+          legacy = '    kotlinOptions { jvmTarget = "17" }\n'
+          marker = "\nksp {"
           if legacy not in app:
               raise SystemExit("Expected legacy kotlinOptions line was not found.")
           if marker not in app:
               raise SystemExit("Expected KSP block was not found.")
           app = app.replace(legacy, "", 1)
           kotlin_block = (
-              "\\nkotlin {\\n"
-              "    compilerOptions {\\n"
-              "        jvmTarget.set(org.jetbrains.kotlin.gradle.dsl.JvmTarget.JVM_17)\\n"
-              "    }\\n"
-              "}\\n"
-              "\\nksp {"
+              "\nkotlin {\n"
+              "    compilerOptions {\n"
+              "        jvmTarget.set(org.jetbrains.kotlin.gradle.dsl.JvmTarget.JVM_17)\n"
+              "    }\n"
+              "}\n"
+              "\nksp {"
           )
           app = app.replace(marker, kotlin_block, 1)
           app_file.write_text(app, encoding="utf-8")
