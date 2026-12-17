@@ -125,6 +125,30 @@ jobs:
               new_icon = 'Icon(Icons.Default.Palette, contentDescription = null, tint = MaterialTheme.colorScheme.primary)'
               if old_icon in ui_content:
                   ui_file.write_text(ui_content.replace(old_icon, new_icon, 1), encoding="utf-8")
+          report_file = root / "app/src/main/java/ir/ghaam/app/util/ReportImageRenderer.kt"
+          report = report_file.read_text(encoding="utf-8")
+          old_height = """            val cardHeight = 25f + subject.height + 8f + mode.height + 8f +
+                (description?.height ?: 0f) + (if (description != null) 8f else 0f) +
+                (time?.height ?: 0f) + (if (time != null) 7f else 0f) + duration.height +
+                (if (tests != null) 7f + tests.height else 0f) + 25f
+"""
+          new_height = """            // Explicit Float conversions avoid mixed nullable Int/Float inference in Kotlin 2.3.
+            val cardHeight: Float = 25f + subject.height.toFloat() + 8f + mode.height.toFloat() + 8f +
+                (description?.height?.toFloat() ?: 0f) + (if (description != null) 8f else 0f) +
+                (time?.height?.toFloat() ?: 0f) + (if (time != null) 7f else 0f) + duration.height.toFloat() +
+                (if (tests != null) 7f + tests.height.toFloat() else 0f) + 25f
+"""
+          if old_height in report:
+              report = report.replace(old_height, new_height, 1)
+          elif "val cardHeight: Float = 25f + subject.height.toFloat()" not in report:
+              raise SystemExit("Expected report card-height expression not found.")
+          old_empty_pages = "if (pageBlocks.isEmpty()) pageBlocks += mutableListOf()"
+          if old_empty_pages in report:
+              report = report.replace(old_empty_pages, "if (pageBlocks.isEmpty()) pageBlocks.add(mutableListOf())", 1)
+          elif "if (pageBlocks.isEmpty()) pageBlocks.add(mutableListOf())" not in report:
+              raise SystemExit("Expected empty-page fallback not found.")
+          report_file.write_text(report, encoding="utf-8")
+          print("Patched ReportImageRenderer Kotlin numeric inference and empty-page list handling.")
           print("CI compatibility adjustments completed.")
           PY
 
