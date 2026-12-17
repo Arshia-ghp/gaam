@@ -1,0 +1,40 @@
+name: Inspect Ghaam Sources
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - ".github/workflows/inspect-source.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  inspect:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+      - name: Extract and print source files
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p .ghaam-inspect
+          unzip -oq Ghaam-source.zip -d .ghaam-inspect
+          ROOT=".ghaam-inspect/Ghaam"
+          test -f "$ROOT/app/src/main/java/ir/ghaam/app/ui/GhaamPalette.kt"
+          python3 - <<'PY'
+          from pathlib import Path
+          root = Path(".ghaam-inspect/Ghaam")
+          targets = [
+              "app/src/main/java/ir/ghaam/app/ui/GhaamPalette.kt",
+              "app/src/main/java/ir/ghaam/app/ui/GhaamTheme.kt",
+              "app/src/main/java/ir/ghaam/app/ui/GhaamApp.kt",
+              "app/src/main/java/ir/ghaam/app/util/ReportImageRenderer.kt",
+          ]
+          for rel in targets:
+              path = root / rel
+              print("\\n========== " + rel + " ==========")
+              print(path.read_text(encoding="utf-8") if path.exists() else "FILE_NOT_FOUND")
+          PY
