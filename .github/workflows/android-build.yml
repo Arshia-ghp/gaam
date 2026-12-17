@@ -327,23 +327,26 @@ jobs:
           app_file.write_text(app, encoding="utf-8")
 
           # Assign a stable index to every study card, then count actual cards on each page.
-          # This makes 7-per-image deterministic for any number of intervals.
           report_file = root / "app/src/main/java/ir/ghaam/app/util/ReportImageRenderer.kt"
           report = report_file.read_text(encoding="utf-8")
 
-          old_page_block = """    private data class PageBlock(
-              val height: Float,
-              val draw: (Canvas, Float) -> Unit,
-              val isSection: Boolean = false,
-              val sectionName: String? = null
-          )"""
-          new_page_block = """    private data class PageBlock(
-              val height: Float,
-              val draw: (Canvas, Float) -> Unit,
-              val isSection: Boolean = false,
-              val sectionName: String? = null,
-              val studyIntervalIndex: Int? = null
-          )"""
+          old_page_block = "\n".join([
+              "    private data class PageBlock(",
+              "        val height: Float,",
+              "        val draw: (Canvas, Float) -> Unit,",
+              "        val isSection: Boolean = false,",
+              "        val sectionName: String? = null",
+              "    )"
+          ])
+          new_page_block = "\n".join([
+              "    private data class PageBlock(",
+              "        val height: Float,",
+              "        val draw: (Canvas, Float) -> Unit,",
+              "        val isSection: Boolean = false,",
+              "        val sectionName: String? = null,",
+              "        val studyIntervalIndex: Int? = null",
+              "    )"
+          ])
           if "studyIntervalIndex" not in report:
               if old_page_block not in report:
                   raise SystemExit("PageBlock source does not match expected structure.")
@@ -363,17 +366,15 @@ jobs:
           if indexed_marker not in report:
               if report.count(study_marker) != 1:
                   raise SystemExit("Could not uniquely locate the study card block.")
-              report = report.replace(
-                  study_marker,
-                  study_marker + "\n                    " + indexed_marker,
-                  1
-              )
+              report = report.replace(study_marker, study_marker + "\n                    " + indexed_marker, 1)
 
           old_condition = "val needsNewPage = currentPage.isNotEmpty() && cursorY + block.height + keepWithNextHeight > MAX_CONTENT_Y"
-          new_condition = """val reachedStudyIntervalLimit = block.studyIntervalIndex != null &&
-                  currentPage.count { it.studyIntervalIndex != null } >= 7
-              val exceedsHeightLimit = cursorY + block.height + keepWithNextHeight > MAX_CONTENT_Y
-              val needsNewPage = currentPage.isNotEmpty() && (exceedsHeightLimit || reachedStudyIntervalLimit)"""
+          new_condition = "\n".join([
+              "            val reachedStudyIntervalLimit = block.studyIntervalIndex != null &&",
+              "                currentPage.count { it.studyIntervalIndex != null } >= 7",
+              "            val exceedsHeightLimit = cursorY + block.height + keepWithNextHeight > MAX_CONTENT_Y",
+              "            val needsNewPage = currentPage.isNotEmpty() && (exceedsHeightLimit || reachedStudyIntervalLimit)"
+          ])
           if old_condition in report:
               report = report.replace(old_condition, new_condition, 1)
           elif "currentPage.count { it.studyIntervalIndex != null } >= 7" not in report:
@@ -385,8 +386,7 @@ jobs:
               raise SystemExit("Study-card indexing verification failed.")
 
           report_file.write_text(report, encoding="utf-8")
-          print("Pagination verified: each image can contain at most seven study cards.")
-          PY
+          print("Pagination verified: each image can contain at most seven study cards.")          PY
 
       - name: Prepare permanent release signing
         id: signing
