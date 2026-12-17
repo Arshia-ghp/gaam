@@ -326,73 +326,66 @@ jobs:
           app = app[:header.end()] + button_block + app[header.end():]
           app_file.write_text(app, encoding="utf-8")
 
-          # Cap study intervals at seven per report image, while retaining the
-          # existing height-based page break and keeping complete cards together.
+          # Assign a stable index to every study card, then count actual cards on each page.
+          # This makes 7-per-image deterministic for any number of intervals.
           report_file = root / "app/src/main/java/ir/ghaam/app/util/ReportImageRenderer.kt"
           report = report_file.read_text(encoding="utf-8")
-          page_block_pattern = (
-              r'(?ms)(^    private data class PageBlock\(\n)'
-              r'(.*?)(^    \)\n)'
-          )
-          page_block = re.search(page_block_pattern, report)
-          if not page_block:
-              raise SystemExit("PageBlock declaration not found.")
-          page_fields = page_block.group(2)
-          if "isStudyInterval" not in page_fields:
-              section_line = re.search(r'(?m)^(\s*)val sectionName: String\? = null\s*$', page_fields)
-              if not section_line:
-                  raise SystemExit("PageBlock sectionName field not found.")
-              indent = section_line.group(1)
-              page_fields = (
-                  page_fields[:section_line.start()] +
-                  f'{indent}val sectionName: String? = null,\n{indent}val isStudyInterval: Boolean = false\n' +
-                  page_fields[section_line.end():]
-              )
-              report = report[:page_block.start(2)] + page_fields + report[page_block.end(2):]
+
+          old_page_block = """    private data class PageBlock(
+              val height: Float,
+              val draw: (Canvas, Float) -> Unit,
+              val isSection: Boolean = false,
+              val sectionName: String? = null
+          )"""
+          new_page_block = """    private data class PageBlock(
+              val height: Float,
+              val draw: (Canvas, Float) -> Unit,
+              val isSection: Boolean = false,
+              val sectionName: String? = null,
+              val studyIntervalIndex: Int? = null
+          )"""
+          if "studyIntervalIndex" not in report:
+              if old_page_block not in report:
+                  raise SystemExit("PageBlock source does not match expected structure.")
+              report = report.replace(old_page_block, new_page_block, 1)
+
+          old_loop = "preparedStudies.forEach { prepared ->"
+          new_loop = "preparedStudies.forEachIndexed { studyIndex, prepared ->"
+          if old_loop in report:
+              if report.count(old_loop) != 1:
+                  raise SystemExit("Expected exactly one prepared-study loop.")
+              report = report.replace(old_loop, new_loop, 1)
+          elif new_loop not in report:
+              raise SystemExit("Prepared-study loop not found.")
 
           study_marker = 'sectionName = "فعالیت‌های مطالعاتی",'
-          if report.count(study_marker) != 1:
-              raise SystemExit(f"Expected one study-card marker; found {report.count(study_marker)}.")
-          report = report.replace(
-              study_marker,
-              study_marker + "\n                    isStudyInterval = true,",
-              1
-          )
+          indexed_marker = "studyIntervalIndex = studyIndex,"
+          if indexed_marker not in report:
+              if report.count(study_marker) != 1:
+                  raise SystemExit("Could not uniquely locate the study card block.")
+              report = report.replace(
+                  study_marker,
+                  study_marker + "\n                    " + indexed_marker,
+                  1
+              )
 
-          def replace_one(pattern, repl, source, description):
-              updated, count = re.subn(pattern, repl, source, count=1, flags=re.MULTILINE)
-              if count != 1:
-                  raise SystemExit(f"Could not patch {description}; matches={count}.")
-              return updated
+          old_condition = "val needsNewPage = currentPage.isNotEmpty() && cursorY + block.height + keepWithNextHeight > MAX_CONTENT_Y"
+          new_condition = """val reachedStudyIntervalLimit = block.studyIntervalIndex != null &&
+                  currentPage.count { it.studyIntervalIndex != null } >= 7
+              val exceedsHeightLimit = cursorY + block.height + keepWithNextHeight > MAX_CONTENT_Y
+              val needsNewPage = currentPage.isNotEmpty() && (exceedsHeightLimit || reachedStudyIntervalLimit)"""
+          if old_condition in report:
+              report = report.replace(old_condition, new_condition, 1)
+          elif "currentPage.count { it.studyIntervalIndex != null } >= 7" not in report:
+              raise SystemExit("Could not replace the report page-break condition.")
 
-          report = replace_one(
-              r'^(\s*)var cursorY = firstPageContentStart\(\)\s*$',
-              r'\1var cursorY = firstPageContentStart()\n\1var studyIntervalsOnPage = 0',
-              report,
-              "per-page interval counter"
-          )
-          report = replace_one(
-              r'^(\s*)val needsNewPage = currentPage\.isNotEmpty\(\) && cursorY \+ block\.height \+ keepWithNextHeight > MAX_CONTENT_Y\s*$',
-              r'\1val reachedStudyIntervalLimit = block.isStudyInterval && studyIntervalsOnPage >= 7\n'
-              r'\1val exceedsHeightLimit = cursorY + block.height + keepWithNextHeight > MAX_CONTENT_Y\n'
-              r'\1val needsNewPage = currentPage.isNotEmpty() && (exceedsHeightLimit || reachedStudyIntervalLimit)',
-              report,
-              "page break condition"
-          )
-          report = replace_one(
-              r'^(\s*)cursorY = continuationPageContentStart\(\)\s*$',
-              r'\1cursorY = continuationPageContentStart()\n\1studyIntervalsOnPage = 0',
-              report,
-              "per-page counter reset"
-          )
-          report = replace_one(
-              r'^(\s*)currentPage \+= block\s*$',
-              r'\1currentPage += block\n\1if (block.isStudyInterval) studyIntervalsOnPage++',
-              report,
-              "study interval counter increment"
-          )
+          if "currentPage.count { it.studyIntervalIndex != null } >= 7" not in report:
+              raise SystemExit("The seven-interval pagination guard was not applied.")
+          if report.count("studyIntervalIndex = studyIndex,") != 1:
+              raise SystemExit("Study-card indexing verification failed.")
+
           report_file.write_text(report, encoding="utf-8")
-          print("Applied new palettes, moved the class button, and enforced seven study intervals per image.")
+          print("Pagination verified: each image can contain at most seven study cards.")
           PY
 
       - name: Prepare permanent release signing
