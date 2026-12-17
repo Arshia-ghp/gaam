@@ -3,15 +3,12 @@ name: Ghaam Android Build
 on:
   workflow_dispatch:
   push:
-    branches: [main]
+    branches:
+      - main
     paths:
       - ".github/workflows/android-build.yml"
-      - "Ghaam/**"
       - "Ghaam-source.zip"
-      - "app/**"
-      - "build.gradle.kts"
-      - "settings.gradle.kts"
-      - "gradle.properties"
+      - "Ghaam/**"
 
 permissions:
   contents: read
@@ -25,7 +22,6 @@ jobs:
     name: Build and test Ghaam Android app
     runs-on: ubuntu-latest
     timeout-minutes: 30
-
     steps:
       - name: Checkout repository
         uses: actions/checkout@v4
@@ -42,17 +38,17 @@ jobs:
           elif [ -f Ghaam-source.zip ]; then
             unzip -t Ghaam-source.zip
             mkdir -p .ghaam-build-source
-            unzip -q Ghaam-source.zip -d .ghaam-build-source
+            unzip -oq Ghaam-source.zip -d .ghaam-build-source
             if [ -f .ghaam-build-source/Ghaam/settings.gradle.kts ]; then
               PROJECT_DIR=".ghaam-build-source/Ghaam"
             elif [ -f .ghaam-build-source/settings.gradle.kts ]; then
               PROJECT_DIR=".ghaam-build-source"
             else
-              echo "The uploaded ZIP does not contain a complete Android Gradle project."
+              echo "No complete Android Gradle project found inside Ghaam-source.zip."
               exit 1
             fi
           else
-            echo "No complete project found. Expected app/ + settings.gradle.kts, Ghaam/ folder, or Ghaam-source.zip."
+            echo "No complete Android project found in repository root."
             exit 1
           fi
           test -f "$PROJECT_DIR/settings.gradle.kts"
@@ -78,78 +74,68 @@ jobs:
         with:
           gradle-version: "8.13"
 
-      - name: Apply CI compatibility adjustments
+      - name: Patch source compatibility and report renderer
         shell: bash
         env:
           PROJECT_DIR: ${{ steps.locate.outputs.project_dir }}
         run: |
+          set -euo pipefail
           python3 - <<'PY'
           import os
           from pathlib import Path
 
           root = Path(os.environ["PROJECT_DIR"])
-          build_file = root / "app/build.gradle.kts"
-          content = build_file.read_text(encoding="utf-8")
-          content = content.replace(
-              "androidx.compose:compose-bom:2026.12.00",
-              "androidx.compose:compose-bom:2026.04.01"
-          )
-          content = content.replace(
-              "androidx.lifecycle:lifecycle-runtime-ktx:2.11.1",
-              "androidx.lifecycle:lifecycle-runtime-ktx:2.10.0"
-          )
 
+          build_file = root / "app/build.gradle.kts"
+          build = build_file.read_text(encoding="utf-8")
+          build = build.replace("androidx.compose:compose-bom:2026.12.00", "androidx.compose:compose-bom:2026.04.01")
+          build = build.replace("androidx.lifecycle:lifecycle-runtime-ktx:2.11.1", "androidx.lifecycle:lifecycle-runtime-ktx:2.10.0")
           legacy = '    kotlinOptions { jvmTarget = "17" }'
-          if legacy in content:
-              content = content.replace(legacy, "", 1)
+          if legacy in build:
+              build = build.replace(legacy, "", 1)
               marker = "\nksp {"
-              if marker not in content:
-                  raise SystemExit("KSP block not found while migrating Kotlin compiler options.")
-              block = (
-                  '\nkotlin {\n'
-                  '    compilerOptions {\n'
-                  '        jvmTarget.set(org.jetbrains.kotlin.gradle.dsl.JvmTarget.JVM_17)\n'
-                  '    }\n'
-                  '}\n'
-                  '\nksp {'
-              )
-              content = content.replace(marker, block, 1)
-          elif "compilerOptions {" not in content:
-              raise SystemExit("No supported Kotlin JVM target configuration found.")
-          build_file.write_text(content, encoding="utf-8")
+              if marker not in build:
+                  raise SystemExit("KSP block missing in app/build.gradle.kts")
+              block = '\nkotlin {\n    compilerOptions {\n        jvmTarget.set(org.jetbrains.kotlin.gradle.dsl.JvmTarget.JVM_17)\n    }\n}\n\nksp {'
+              build = build.replace(marker, block, 1)
+          elif "compilerOptions {" not in build:
+              raise SystemExit("Kotlin JVM target configuration not found")
+          build_file.write_text(build, encoding="utf-8")
 
           ui_file = root / "app/src/main/java/ir/ghaam/app/ui/GhaamApp.kt"
           if ui_file.exists():
-              ui_content = ui_file.read_text(encoding="utf-8")
+              ui = ui_file.read_text(encoding="utf-8")
               old_icon = 'Icon(Icons.Default.Palette, tint = MaterialTheme.colorScheme.primary)'
               new_icon = 'Icon(Icons.Default.Palette, contentDescription = null, tint = MaterialTheme.colorScheme.primary)'
-              if old_icon in ui_content:
-                  ui_file.write_text(ui_content.replace(old_icon, new_icon, 1), encoding="utf-8")
+              if old_icon in ui:
+                  ui_file.write_text(ui.replace(old_icon, new_icon, 1), encoding="utf-8")
+
           report_file = root / "app/src/main/java/ir/ghaam/app/util/ReportImageRenderer.kt"
-          report = report_file.read_text(encoding="utf-8")
-          old_height = """            val cardHeight = 25f + subject.height + 8f + mode.height + 8f +
-                (description?.height ?: 0f) + (if (description != null) 8f else 0f) +
-                (time?.height ?: 0f) + (if (time != null) 7f else 0f) + duration.height +
-                (if (tests != null) 7f + tests.height else 0f) + 25f
-"""
-          new_height = """            // Explicit Float conversions avoid mixed nullable Int/Float inference in Kotlin 2.3.
-            val cardHeight: Float = 25f + subject.height.toFloat() + 8f + mode.height.toFloat() + 8f +
-                (description?.height?.toFloat() ?: 0f) + (if (description != null) 8f else 0f) +
-                (time?.height?.toFloat() ?: 0f) + (if (time != null) 7f else 0f) + duration.height.toFloat() +
-                (if (tests != null) 7f + tests.height.toFloat() else 0f) + 25f
-"""
-          if old_height in report:
-              report = report.replace(old_height, new_height, 1)
-          elif "val cardHeight: Float = 25f + subject.height.toFloat()" not in report:
-              raise SystemExit("Expected report card-height expression not found.")
-          old_empty_pages = "if (pageBlocks.isEmpty()) pageBlocks += mutableListOf()"
-          if old_empty_pages in report:
-              report = report.replace(old_empty_pages, "if (pageBlocks.isEmpty()) pageBlocks.add(mutableListOf())", 1)
-          elif "if (pageBlocks.isEmpty()) pageBlocks.add(mutableListOf())" not in report:
-              raise SystemExit("Expected empty-page fallback not found.")
-          report_file.write_text(report, encoding="utf-8")
-          print("Patched ReportImageRenderer Kotlin numeric inference and empty-page list handling.")
-          print("CI compatibility adjustments completed.")
+          report_lines = report_file.read_text(encoding="utf-8").splitlines()
+          start = next((i for i, line in enumerate(report_lines) if line.strip().startswith("val cardHeight = 25f + subject.height")), None)
+          if start is not None:
+              end = next((i for i in range(start, len(report_lines)) if report_lines[i].strip().startswith("PreparedStudy(")), None)
+              if end is None:
+                  raise SystemExit("PreparedStudy constructor not found after cardHeight expression")
+              replacement = [
+                  "            // Explicit Float conversions fix Kotlin 2.3 mixed numeric inference.",
+                  "            val cardHeight: Float = 25f + subject.height.toFloat() + 8f + mode.height.toFloat() + 8f +",
+                  "                (description?.height?.toFloat() ?: 0f) + (if (description != null) 8f else 0f) +",
+                  "                (time?.height?.toFloat() ?: 0f) + (if (time != null) 7f else 0f) + duration.height.toFloat() +",
+                  "                (if (tests != null) 7f + tests.height.toFloat() else 0f) + 25f",
+              ]
+              report_lines[start:end] = replacement
+          elif not any("val cardHeight: Float = 25f + subject.height.toFloat()" in line for line in report_lines):
+              raise SystemExit("Original cardHeight expression not found")
+
+          empty_fallback = "if (pageBlocks.isEmpty()) pageBlocks += mutableListOf()"
+          report_lines = [
+              "        if (pageBlocks.isEmpty()) pageBlocks.add(mutableListOf<PageBlock>())"
+              if line.strip() == empty_fallback else line
+              for line in report_lines
+          ]
+          report_file.write_text("\n".join(report_lines) + "\n", encoding="utf-8")
+          print("Applied Kotlin compile fixes to ReportImageRenderer.kt.")
           PY
 
       - name: Run unit tests and build debug APK
