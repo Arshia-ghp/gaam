@@ -138,6 +138,78 @@ jobs:
           print("Applied Kotlin compile fixes to ReportImageRenderer.kt.")
           PY
 
+      - name: Prepare permanent release signing
+        id: signing
+        shell: bash
+        env:
+          PROJECT_DIR: ${{ steps.locate.outputs.project_dir }}
+          KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+          STORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
+        run: |
+          set -euo pipefail
+          if [[ -z "${KEYSTORE_BASE64:-}" || -z "${STORE_PASSWORD:-}" || -z "${KEY_PASSWORD:-}" ]]; then
+            echo "ready=false" >> "$GITHUB_OUTPUT"
+            echo "Permanent signing secrets are not configured; signed release build will be skipped."
+            exit 0
+          fi
+
+          printf '%s' "$KEYSTORE_BASE64" | base64 --decode > "$RUNNER_TEMP/ghaam-release.jks"
+          test -s "$RUNNER_TEMP/ghaam-release.jks"
+
+          python3 - <<'PY'
+          import os
+          from pathlib import Path
+
+          def escape_property(value: str) -> str:
+              result = []
+              for ch in value:
+                  if ch == "\\\\": result.append("\\\\\\\\")
+                  elif ch == "\\t": result.append("\\\\t")
+                  elif ch == "\\n": result.append("\\\\n")
+                  elif ch == "\\r": result.append("\\\\r")
+                  elif ch == "\\f": result.append("\\\\f")
+                  elif ch in " =:#!": result.append("\\\\" + ch)
+                  else: result.append(ch)
+              return "".join(result)
+
+          root = Path(os.environ["PROJECT_DIR"])
+          keystore = str(Path(os.environ["RUNNER_TEMP"]) / "ghaam-release.jks")
+          properties = [
+              "storeFile=" + escape_property(keystore),
+              "storePassword=" + escape_property(os.environ["STORE_PASSWORD"]),
+              "keyAlias=ghaam-release",
+              "keyPassword=" + escape_property(os.environ["KEY_PASSWORD"]),
+          ]
+          (root / "keystore.properties").write_text("\\n".join(properties) + "\\n", encoding="utf-8")
+          PY
+
+          echo "ready=true" >> "$GITHUB_OUTPUT"
+          echo "Permanent release signing is configured for this workflow run."
+
+      - name: Build signed release APK and AAB
+        if: steps.signing.outputs.ready == 'true'
+        working-directory: ${{ steps.locate.outputs.project_dir }}
+        run: gradle --no-daemon bundleRelease assembleRelease
+
+      - name: Upload signed release APK
+        if: steps.signing.outputs.ready == 'true'
+        uses: actions/upload-artifact@v4
+        with:
+          name: ghaam-release-apk
+          path: ${{ steps.locate.outputs.project_dir }}/app/build/outputs/apk/release/*.apk
+          if-no-files-found: error
+          retention-days: 30
+
+      - name: Upload signed release AAB
+        if: steps.signing.outputs.ready == 'true'
+        uses: actions/upload-artifact@v4
+        with:
+          name: ghaam-release-aab
+          path: ${{ steps.locate.outputs.project_dir }}/app/build/outputs/bundle/release/*.aab
+          if-no-files-found: error
+          retention-days: 30
+
       - name: Run unit tests and build debug APK
         working-directory: ${{ steps.locate.outputs.project_dir }}
         run: gradle --no-daemon clean testDebugUnitTest assembleDebug
