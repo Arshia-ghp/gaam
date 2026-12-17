@@ -164,12 +164,12 @@ jobs:
           def escape_property(value: str) -> str:
               result = []
               for ch in value:
-                  if ch == "\\\\": result.append("\\\\\\\\")
-                  elif ch == "\\t": result.append("\\\\t")
-                  elif ch == "\\n": result.append("\\\\n")
-                  elif ch == "\\r": result.append("\\\\r")
-                  elif ch == "\\f": result.append("\\\\f")
-                  elif ch in " =:#!": result.append("\\\\" + ch)
+                  if ch == "\\": result.append("\\\\")
+                  elif ch == "\t": result.append("\\t")
+                  elif ch == "\n": result.append("\\n")
+                  elif ch == "\r": result.append("\\r")
+                  elif ch == "\f": result.append("\\f")
+                  elif ch in " =:#!": result.append("\\" + ch)
                   else: result.append(ch)
               return "".join(result)
 
@@ -181,7 +181,7 @@ jobs:
               "keyAlias=ghaam-release",
               "keyPassword=" + escape_property(os.environ["KEY_PASSWORD"]),
           ]
-          (root / "keystore.properties").write_text("\\n".join(properties) + "\\n", encoding="utf-8")
+          (root / "keystore.properties").write_text("\n".join(properties) + "\n", encoding="utf-8")
           PY
 
           echo "ready=true" >> "$GITHUB_OUTPUT"
