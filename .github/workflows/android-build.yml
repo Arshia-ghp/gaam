@@ -9,6 +9,8 @@ on:
       - ".github/workflows/android-build.yml"
       - "Ghaam-source.zip"
       - "Ghaam/**"
+      - ".github/scripts/**"
+      - "licensing/**"
 
 permissions:
   contents: read
@@ -417,6 +419,13 @@ jobs:
           print("Pagination verified: each image can contain at most three study cards.")
           PY
 
+      - name: Apply offline 90-day license gate
+        shell: bash
+        env:
+          PROJECT_DIR: ${{ steps.locate.outputs.project_dir }}
+        run: |
+          set -euo pipefail
+          python3 .github/scripts/apply_offline_license.py "$PROJECT_DIR"
       - name: Prepare permanent release signing
         id: signing
         shell: bash
