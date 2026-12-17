@@ -338,24 +338,116 @@ jobs:
           if not page_block:
               raise SystemExit("PageBlock declaration not found.")
           page_fields = page_block.group(2)
-          if "isStudyInterval" not in page_fields:
-              section_line = re.search(r'(?m)^(\s*)val sectionName: String\? = null\s*$', page_fields)
+          if "studyIntervalIndex" not in page_fields:
+              section_line = re.search(r'(?m)^(\s*)val sectionName: String\? = null\s*          report_file.write_text(report, encoding="utf-8")
+          print("Applied new palettes, moved the class button, and enforced seven study intervals per image.")
+          PY
+
+      - name: Prepare permanent release signing
+        id: signing
+        shell: bash
+        env:
+          PROJECT_DIR: ${{ steps.locate.outputs.project_dir }}
+          KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+          STORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
+        run: |
+          set -euo pipefail
+          if [[ -z "${KEYSTORE_BASE64:-}" || -z "${STORE_PASSWORD:-}" || -z "${KEY_PASSWORD:-}" ]]; then
+            echo "ready=false" >> "$GITHUB_OUTPUT"
+            echo "Permanent signing secrets are not configured; signed release build will be skipped."
+            exit 0
+          fi
+
+          printf '%s' "$KEYSTORE_BASE64" | base64 --decode > "$RUNNER_TEMP/ghaam-release.jks"
+          test -s "$RUNNER_TEMP/ghaam-release.jks"
+
+          python3 - <<'PY'
+          import os
+          from pathlib import Path
+
+          def escape_property(value: str) -> str:
+              result = []
+              for ch in value:
+                  if ch == "\\": result.append("\\\\")
+                  elif ch == "\t": result.append("\\t")
+                  elif ch == "\n": result.append("\\n")
+                  elif ch == "\r": result.append("\\r")
+                  elif ch == "\f": result.append("\\f")
+                  elif ch in " =:#!": result.append("\\" + ch)
+                  else: result.append(ch)
+              return "".join(result)
+
+          root = Path(os.environ["PROJECT_DIR"])
+          keystore = str(Path(os.environ["RUNNER_TEMP"]) / "ghaam-release.jks")
+          properties = [
+              "storeFile=" + escape_property(keystore),
+              "storePassword=" + escape_property(os.environ["STORE_PASSWORD"]),
+              "keyAlias=ghaam-release",
+              "keyPassword=" + escape_property(os.environ["KEY_PASSWORD"]),
+          ]
+          (root / "keystore.properties").write_text("\n".join(properties) + "\n", encoding="utf-8")
+          PY
+
+          echo "ready=true" >> "$GITHUB_OUTPUT"
+          echo "Permanent release signing is configured for this workflow run."
+
+      - name: Build signed release APK and AAB
+        if: steps.signing.outputs.ready == 'true'
+        working-directory: ${{ steps.locate.outputs.project_dir }}
+        run: gradle --no-daemon bundleRelease assembleRelease
+
+      - name: Upload signed release APK
+        if: steps.signing.outputs.ready == 'true'
+        uses: actions/upload-artifact@v4
+        with:
+          name: ghaam-release-apk
+          path: ${{ steps.locate.outputs.project_dir }}/app/build/outputs/apk/release/*.apk
+          if-no-files-found: error
+          retention-days: 30
+
+      - name: Upload signed release AAB
+        if: steps.signing.outputs.ready == 'true'
+        uses: actions/upload-artifact@v4
+        with:
+          name: ghaam-release-aab
+          path: ${{ steps.locate.outputs.project_dir }}/app/build/outputs/bundle/release/*.aab
+          if-no-files-found: error
+          retention-days: 30
+
+      - name: Run unit tests and build debug APK
+        working-directory: ${{ steps.locate.outputs.project_dir }}
+        run: gradle --no-daemon clean testDebugUnitTest assembleDebug
+
+      - name: Upload debug APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: ghaam-debug-apk
+          path: ${{ steps.locate.outputs.project_dir }}/app/build/outputs/apk/debug/app-debug.apk
+          if-no-files-found: error
+          retention-days: 14
+, page_fields)
               if not section_line:
                   raise SystemExit("PageBlock sectionName field not found.")
               indent = section_line.group(1)
               page_fields = (
                   page_fields[:section_line.start()] +
-                  f'{indent}val sectionName: String? = null,\n{indent}val isStudyInterval: Boolean = false\n' +
+                  f'{indent}val sectionName: String? = null,\n{indent}val studyIntervalIndex: Int? = null\n' +
                   page_fields[section_line.end():]
               )
               report = report[:page_block.start(2)] + page_fields + report[page_block.end(2):]
+
+          loop_marker = "preparedStudies.forEach { prepared ->"
+          if report.count(loop_marker) != 1:
+              raise SystemExit(f"Expected one study-card loop; found {report.count(loop_marker)}.")
+          report = report.replace(loop_marker, "preparedStudies.forEachIndexed { studyIndex, prepared ->", 1)
 
           study_marker = 'sectionName = "فعالیت‌های مطالعاتی",'
           if report.count(study_marker) != 1:
               raise SystemExit(f"Expected one study-card marker; found {report.count(study_marker)}.")
           report = report.replace(
               study_marker,
-              study_marker + "\n                    isStudyInterval = true,",
+              study_marker + "\n                    studyIntervalIndex = studyIndex,",
               1
           )
 
@@ -365,31 +457,102 @@ jobs:
                   raise SystemExit(f"Could not patch {description}; matches={count}.")
               return updated
 
+          # Count the actual interval cards already placed on this page. This avoids
+          # a separate counter that can drift when other page breaks are triggered.
           report = replace_one(
-              r'^(\s*)var cursorY = firstPageContentStart\(\)\s*$',
-              r'\1var cursorY = firstPageContentStart()\n\1var studyIntervalsOnPage = 0',
-              report,
-              "per-page interval counter"
-          )
-          report = replace_one(
-              r'^(\s*)val needsNewPage = currentPage\.isNotEmpty\(\) && cursorY \+ block\.height \+ keepWithNextHeight > MAX_CONTENT_Y\s*$',
-              r'\1val reachedStudyIntervalLimit = block.isStudyInterval && studyIntervalsOnPage >= 7\n'
+              r'^(\s*)val needsNewPage = currentPage\.isNotEmpty\(\) && cursorY \+ block\.height \+ keepWithNextHeight > MAX_CONTENT_Y\s*          report_file.write_text(report, encoding="utf-8")
+          print("Applied new palettes, moved the class button, and enforced seven study intervals per image.")
+          PY
+
+      - name: Prepare permanent release signing
+        id: signing
+        shell: bash
+        env:
+          PROJECT_DIR: ${{ steps.locate.outputs.project_dir }}
+          KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+          STORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
+        run: |
+          set -euo pipefail
+          if [[ -z "${KEYSTORE_BASE64:-}" || -z "${STORE_PASSWORD:-}" || -z "${KEY_PASSWORD:-}" ]]; then
+            echo "ready=false" >> "$GITHUB_OUTPUT"
+            echo "Permanent signing secrets are not configured; signed release build will be skipped."
+            exit 0
+          fi
+
+          printf '%s' "$KEYSTORE_BASE64" | base64 --decode > "$RUNNER_TEMP/ghaam-release.jks"
+          test -s "$RUNNER_TEMP/ghaam-release.jks"
+
+          python3 - <<'PY'
+          import os
+          from pathlib import Path
+
+          def escape_property(value: str) -> str:
+              result = []
+              for ch in value:
+                  if ch == "\\": result.append("\\\\")
+                  elif ch == "\t": result.append("\\t")
+                  elif ch == "\n": result.append("\\n")
+                  elif ch == "\r": result.append("\\r")
+                  elif ch == "\f": result.append("\\f")
+                  elif ch in " =:#!": result.append("\\" + ch)
+                  else: result.append(ch)
+              return "".join(result)
+
+          root = Path(os.environ["PROJECT_DIR"])
+          keystore = str(Path(os.environ["RUNNER_TEMP"]) / "ghaam-release.jks")
+          properties = [
+              "storeFile=" + escape_property(keystore),
+              "storePassword=" + escape_property(os.environ["STORE_PASSWORD"]),
+              "keyAlias=ghaam-release",
+              "keyPassword=" + escape_property(os.environ["KEY_PASSWORD"]),
+          ]
+          (root / "keystore.properties").write_text("\n".join(properties) + "\n", encoding="utf-8")
+          PY
+
+          echo "ready=true" >> "$GITHUB_OUTPUT"
+          echo "Permanent release signing is configured for this workflow run."
+
+      - name: Build signed release APK and AAB
+        if: steps.signing.outputs.ready == 'true'
+        working-directory: ${{ steps.locate.outputs.project_dir }}
+        run: gradle --no-daemon bundleRelease assembleRelease
+
+      - name: Upload signed release APK
+        if: steps.signing.outputs.ready == 'true'
+        uses: actions/upload-artifact@v4
+        with:
+          name: ghaam-release-apk
+          path: ${{ steps.locate.outputs.project_dir }}/app/build/outputs/apk/release/*.apk
+          if-no-files-found: error
+          retention-days: 30
+
+      - name: Upload signed release AAB
+        if: steps.signing.outputs.ready == 'true'
+        uses: actions/upload-artifact@v4
+        with:
+          name: ghaam-release-aab
+          path: ${{ steps.locate.outputs.project_dir }}/app/build/outputs/bundle/release/*.aab
+          if-no-files-found: error
+          retention-days: 30
+
+      - name: Run unit tests and build debug APK
+        working-directory: ${{ steps.locate.outputs.project_dir }}
+        run: gradle --no-daemon clean testDebugUnitTest assembleDebug
+
+      - name: Upload debug APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: ghaam-debug-apk
+          path: ${{ steps.locate.outputs.project_dir }}/app/build/outputs/apk/debug/app-debug.apk
+          if-no-files-found: error
+          retention-days: 14
+,
+              r'\1val reachedStudyIntervalLimit = block.studyIntervalIndex != null && currentPage.count { it.studyIntervalIndex != null } >= 7\n'
               r'\1val exceedsHeightLimit = cursorY + block.height + keepWithNextHeight > MAX_CONTENT_Y\n'
               r'\1val needsNewPage = currentPage.isNotEmpty() && (exceedsHeightLimit || reachedStudyIntervalLimit)',
               report,
-              "page break condition"
-          )
-          report = replace_one(
-              r'^(\s*)cursorY = continuationPageContentStart\(\)\s*$',
-              r'\1cursorY = continuationPageContentStart()\n\1studyIntervalsOnPage = 0',
-              report,
-              "per-page counter reset"
-          )
-          report = replace_one(
-              r'^(\s*)currentPage \+= block\s*$',
-              r'\1currentPage += block\n\1if (block.isStudyInterval) studyIntervalsOnPage++',
-              report,
-              "study interval counter increment"
+              "page break condition using actual study cards"
           )
           report_file.write_text(report, encoding="utf-8")
           print("Applied new palettes, moved the class button, and enforced seven study intervals per image.")
