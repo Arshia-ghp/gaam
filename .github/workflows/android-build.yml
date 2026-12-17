@@ -386,7 +386,8 @@ jobs:
               raise SystemExit("Study-card indexing verification failed.")
 
           report_file.write_text(report, encoding="utf-8")
-          print("Pagination verified: each image can contain at most seven study cards.")          PY
+          print("Pagination verified: each image can contain at most seven study cards.")
+          PY
 
       - name: Prepare permanent release signing
         id: signing
