@@ -89,10 +89,17 @@ jobs:
               '\nksp {'
           )
           content = content.replace(marker, kotlin_options, 1)
+          icon_old = 'Icon(Icons.Default.Palette, tint = MaterialTheme.colorScheme.primary)'
+          icon_new = 'Icon(Icons.Default.Palette, contentDescription = null, tint = MaterialTheme.colorScheme.primary)'
+          if icon_old not in content:
+              raise SystemExit("Expected palette Icon call was not found.")
+          content = content.replace(icon_old, icon_new, 1)
+
           build_file.write_text(content, encoding="utf-8")
 
           print("Pinned Compose BOM 2026.04.01 and Lifecycle 2.10.0.")
           print("Migrated Kotlin JVM target to compilerOptions DSL.")
+          print("Added the missing accessibility description parameter to the palette icon.")
           PY
 
       - name: Run unit tests and build debug APK
