@@ -30,7 +30,7 @@ jobs:
           set -euo pipefail
           test -d .ghaam-source-parts
           cat .ghaam-source-parts/part-*.b64 | base64 --decode > Ghaam-source.zip
-          echo "edfbd37364aa983084b418f6ca9942b753c5d0d0dbf3e6c18dc4f02d9f0a0800  Ghaam-source.zip" | sha256sum --check
+          echo "104b9a4a6fb2326889bdd7b2d6a1737770ddb0933f6e81539ebedfab8b6c4377  Ghaam-source.zip" | sha256sum --check
           unzip -t Ghaam-source.zip
           unzip -q Ghaam-source.zip -d .
           test -f Ghaam/settings.gradle.kts
