@@ -326,14 +326,28 @@ jobs:
           insert_at = header.end() + classes_branch.start()
           app = app[:insert_at] + button_block + app[insert_at:]
 
-          # Fail the build unless the button is directly below the title and above the class list.
-          header = re.search(header_pattern, app)
-          button = re.search(button_pattern, app)
-          classes_branch = re.search(r'(?m)^        if \(classes\.isEmpty\(\) \{$', app[header.end():]) if header is not None else None
-          classes_branch_start = header.end() + classes_branch.start() if header is not None and classes_branch is not None else None
-          if header is None or button is None or classes_branch is None:
-              raise SystemExit("Could not verify the final class section layout.")
-          if not (header.end() == button.start() and button.end() == classes_branch_start):
+          # Verify the actual LazyColumn item order with structural source positions.
+          header_marker = 'SectionHeader(title = "کلاس‌های امروز"'
+          button_marker = "FilledTonalButton(onClick = onAddClass,"
+          class_branch_marker = "        if (classes.isEmpty()) {"
+          if app.count(header_marker) != 1 or app.count(button_marker) != 1:
+              raise SystemExit("Expected exactly one class header and one add-class button after relocation.")
+          header_pos = app.index(header_marker)
+          button_pos = app.index(button_marker)
+          header_item_start = app.rfind("        item {\n", 0, header_pos)
+          header_item_close = app.find("\n        }\n", header_pos)
+          if header_item_start < 0 or header_item_close < 0:
+              raise SystemExit("Could not identify the class header item boundaries.")
+          header_item_end = header_item_close + len("\n        }\n")
+          button_item_start = app.rfind("        item {\n", 0, button_pos)
+          button_item_close = app.find("\n        }\n", button_pos)
+          if button_item_start < 0 or button_item_close < 0:
+              raise SystemExit("Could not identify the add-class button item boundaries.")
+          button_item_end = button_item_close + len("\n        }\n")
+          class_branch_start = app.find(class_branch_marker, header_item_end)
+          if class_branch_start < 0:
+              raise SystemExit("Could not find the class list after the class header.")
+          if button_item_start != header_item_end or button_item_end != class_branch_start:
               raise SystemExit("Add-class button is not directly below the class header and before the class list.")
           if app.count("onClick = onAddClass") != 1:
               raise SystemExit("Expected exactly one add-class button after relocation.")
