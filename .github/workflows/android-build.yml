@@ -52,6 +52,36 @@ jobs:
         with:
           gradle-version: "8.13"
 
+      - name: Migrate Kotlin compiler options
+        shell: bash
+        run: |
+          python3 - <<'PY'
+          from pathlib import Path
+
+          build_file = Path("Ghaam/app/build.gradle.kts")
+          content = build_file.read_text(encoding="utf-8")
+          legacy = '    kotlinOptions { jvmTarget = "17" }\n'
+          marker = "\nksp {"
+
+          if legacy not in content:
+              raise SystemExit("Expected legacy kotlinOptions line was not found.")
+          if marker not in content:
+              raise SystemExit("Expected KSP block was not found.")
+
+          content = content.replace(legacy, "", 1)
+          replacement = (
+              "\nkotlin {\n"
+              "    compilerOptions {\n"
+              "        jvmTarget.set(org.jetbrains.kotlin.gradle.dsl.JvmTarget.JVM_17)\n"
+              "    }\n"
+              "}\n"
+              "\nksp {"
+          )
+          content = content.replace(marker, replacement, 1)
+          build_file.write_text(content, encoding="utf-8")
+          print("Migrated Kotlin JVM target to compilerOptions DSL.")
+          PY
+
       - name: Run unit tests and build debug APK
         working-directory: Ghaam
         run: gradle --no-daemon clean testDebugUnitTest assembleDebug
