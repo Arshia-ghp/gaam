@@ -302,29 +302,42 @@ jobs:
           palette_file = root / "app/src/main/java/ir/ghaam/app/ui/GhaamPalette.kt"
           palette_file.write_text(palette_source, encoding="utf-8")
 
-          # Move the add-class button directly under its section title.
+          # Place the add-class button immediately after its header and before the class list.
           app_file = root / "app/src/main/java/ir/ghaam/app/ui/GhaamApp.kt"
           app = app_file.read_text(encoding="utf-8")
-          button_matches = list(re.finditer(
-              r'(?ms)^        item \{\n            FilledTonalButton\(onClick = onAddClass,.*?^        \}\n',
-              app
-          ))
-          header_matches = list(re.finditer(
-              r'(?ms)^        item \{\n            SectionHeader\(title = "کلاس‌های امروز".*?^        \}\n',
-              app
-          ))
+          button_pattern = r'(?ms)^        item \{\n            FilledTonalButton\(onClick = onAddClass,.*?^        \}\n'
+          header_pattern = r'(?ms)^        item \{\n            SectionHeader\(title = "کلاس‌های امروز".*?^        \}\n'
+          button_matches = list(re.finditer(button_pattern, app))
+          header_matches = list(re.finditer(header_pattern, app))
           if len(button_matches) != 1 or len(header_matches) != 1:
-              raise SystemExit(f"Expected one class header and one add button; got {len(header_matches)} and {len(button_matches)}.")
+              raise SystemExit(f"Expected exactly one add-class button and one class header; found {len(button_matches)} and {len(header_matches)}.")
+
+          # Remove the existing button, wherever it currently sits.
           button_block = button_matches[0].group(0)
           app = app[:button_matches[0].start()] + app[button_matches[0].end():]
-          header = re.search(
-              r'(?ms)^        item \{\n            SectionHeader\(title = "کلاس‌های امروز".*?^        \}\n',
-              app
-          )
-          if not header:
-              raise SystemExit("Class section header disappeared while moving button.")
-          app = app[:header.end()] + button_block + app[header.end():]
+
+          # Reinsert it immediately before the class-list branch.
+          header = re.search(header_pattern, app)
+          if header is None:
+              raise SystemExit("Class header disappeared while moving the add-class button.")
+          classes_branch = re.search(r'(?m)^        if \(classes\.isEmpty\(\)\) \{$', app[header.end():])
+          if classes_branch is None:
+              raise SystemExit("Could not find the class-list branch after the class header.")
+          insert_at = header.end() + classes_branch.start()
+          app = app[:insert_at] + button_block + app[insert_at:]
+
+          # Fail the build unless the button is directly below the title and above the class list.
+          header = re.search(header_pattern, app)
+          button = re.search(button_pattern, app)
+          classes_branch = re.search(r'(?m)^        if \(classes\.isEmpty\(\) \{$', app)
+          if header is None or button is None or classes_branch is None:
+              raise SystemExit("Could not verify the final class section layout.")
+          if not (header.end() == button.start() and button.end() == classes_branch.start()):
+              raise SystemExit("Add-class button is not directly below the class header and before the class list.")
+          if app.count("onClick = onAddClass") != 1:
+              raise SystemExit("Expected exactly one add-class button after relocation.")
           app_file.write_text(app, encoding="utf-8")
+          print("Class button position verified: directly below the class title, before the class list.")
 
           # Assign a stable index to every study card, then count actual cards on each page.
           report_file = root / "app/src/main/java/ir/ghaam/app/util/ReportImageRenderer.kt"
@@ -371,22 +384,22 @@ jobs:
           old_condition = "val needsNewPage = currentPage.isNotEmpty() && cursorY + block.height + keepWithNextHeight > MAX_CONTENT_Y"
           new_condition = "\n".join([
               "            val reachedStudyIntervalLimit = block.studyIntervalIndex != null &&",
-              "                currentPage.count { it.studyIntervalIndex != null } >= 7",
+              "                currentPage.count { it.studyIntervalIndex != null } >= 3",
               "            val exceedsHeightLimit = cursorY + block.height + keepWithNextHeight > MAX_CONTENT_Y",
               "            val needsNewPage = currentPage.isNotEmpty() && (exceedsHeightLimit || reachedStudyIntervalLimit)"
           ])
           if old_condition in report:
               report = report.replace(old_condition, new_condition, 1)
-          elif "currentPage.count { it.studyIntervalIndex != null } >= 7" not in report:
+          elif "currentPage.count { it.studyIntervalIndex != null } >= 3" not in report:
               raise SystemExit("Could not replace the report page-break condition.")
 
-          if "currentPage.count { it.studyIntervalIndex != null } >= 7" not in report:
-              raise SystemExit("The seven-interval pagination guard was not applied.")
+          if "currentPage.count { it.studyIntervalIndex != null } >= 3" not in report:
+              raise SystemExit("The three-interval pagination guard was not applied.")
           if report.count("studyIntervalIndex = studyIndex,") != 1:
               raise SystemExit("Study-card indexing verification failed.")
 
           report_file.write_text(report, encoding="utf-8")
-          print("Pagination verified: each image can contain at most seven study cards.")
+          print("Pagination verified: each image can contain at most three study cards.")
           PY
 
       - name: Prepare permanent release signing
