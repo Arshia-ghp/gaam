@@ -140,17 +140,19 @@ jobs:
 
       - name: Patch requested UI refinements
         shell: bash
-        env:
-          PROJECT_DIR: ${{ steps.locate.outputs.project_dir }}
         run: |
           set -euo pipefail
           python3 - <<'PY'
-          import os
+          import re
           from pathlib import Path
 
-          root = Path(os.environ["PROJECT_DIR"])
+          candidates = [Path(".ghaam-build-source/Ghaam"), Path("Ghaam"), Path(".")]
+          root = next((p for p in candidates if (p / "app/src/main/java/ir/ghaam/app/ui/GhaamApp.kt").is_file()), None)
+          if root is None:
+              raise SystemExit("Could not locate extracted Ghaam source tree.")
 
-          # A coordinated set of light/dark palettes for readable daily reports.
+          # Nine coordinated palettes. Keep the approved dark sage, dark green/gold,
+          # and dark coffee variants while improving the light variants.
           palette_source = r'''package ir.ghaam.app.ui
 
           import androidx.compose.material3.darkColorScheme
@@ -296,111 +298,101 @@ jobs:
               fun find(id: String): GhaamPalette = all.firstOrNull { it.id == id } ?: all.first()
           }
           '''
+
           palette_file = root / "app/src/main/java/ir/ghaam/app/ui/GhaamPalette.kt"
           palette_file.write_text(palette_source, encoding="utf-8")
 
-          # Keep the add-class action immediately below its section title, not after the growing list.
+          # Move the add-class button directly under its section title.
           app_file = root / "app/src/main/java/ir/ghaam/app/ui/GhaamApp.kt"
           app = app_file.read_text(encoding="utf-8")
-          button_block = '''        item {
-              FilledTonalButton(onClick = onAddClass, modifier = Modifier.fillMaxWidth(), shape = RoundedCornerShape(17.dp)) {
-                  Icon(Icons.Default.Add, contentDescription = null)
-                  Spacer(Modifier.width(8.dp))
-                  Text("افزودن کلاس")
-              }
-          }
-          '''
-          section_block = '''        item {
-              SectionHeader(title = "کلاس‌های امروز", subtitle = "کلاس‌های حضوری یا آنلاین", icon = Icons.Default.School)
-          }
-          '''
-          # Normalize indentation to match the source's exact block.
-          button_block = button_block.replace("              ", "            ").replace("          }", "        }")
-          section_block = section_block.replace("              ", "            ").replace("          }", "        }")
-          if app.count(button_block) != 1:
-              raise SystemExit("Expected exactly one add-class button block; refusing a blind move.")
-          if app.count(section_block) != 1:
-              raise SystemExit("Expected exactly one classes section header; refusing a blind move.")
-          app = app.replace(button_block, "", 1)
-          app = app.replace(section_block, section_block + button_block, 1)
+          button_matches = list(re.finditer(
+              r'(?ms)^        item \{\n            FilledTonalButton\(onClick = onAddClass,.*?^        \}\n',
+              app
+          ))
+          header_matches = list(re.finditer(
+              r'(?ms)^        item \{\n            SectionHeader\(title = "کلاس‌های امروز".*?^        \}\n',
+              app
+          ))
+          if len(button_matches) != 1 or len(header_matches) != 1:
+              raise SystemExit(f"Expected one class header and one add button; got {len(header_matches)} and {len(button_matches)}.")
+          button_block = button_matches[0].group(0)
+          app = app[:button_matches[0].start()] + app[button_matches[0].end():]
+          header = re.search(
+              r'(?ms)^        item \{\n            SectionHeader\(title = "کلاس‌های امروز".*?^        \}\n',
+              app
+          )
+          if not header:
+              raise SystemExit("Class section header disappeared while moving button.")
+          app = app[:header.end()] + button_block + app[header.end():]
           app_file.write_text(app, encoding="utf-8")
 
-          # Add an explicit per-page counter for study intervals, independently of image height.
+          # Cap study intervals at seven per report image, while retaining the
+          # existing height-based page break and keeping complete cards together.
           report_file = root / "app/src/main/java/ir/ghaam/app/util/ReportImageRenderer.kt"
           report = report_file.read_text(encoding="utf-8")
+          page_block_pattern = (
+              r'(?ms)(^    private data class PageBlock\(\n)'
+              r'(.*?)(^    \)\n)'
+          )
+          page_block = re.search(page_block_pattern, report)
+          if not page_block:
+              raise SystemExit("PageBlock declaration not found.")
+          page_fields = page_block.group(2)
+          if "isStudyInterval" not in page_fields:
+              section_line = re.search(r'(?m)^(\s*)val sectionName: String\? = null\s*$', page_fields)
+              if not section_line:
+                  raise SystemExit("PageBlock sectionName field not found.")
+              indent = section_line.group(1)
+              page_fields = (
+                  page_fields[:section_line.start()] +
+                  f'{indent}val sectionName: String? = null,\n{indent}val isStudyInterval: Boolean = false\n' +
+                  page_fields[section_line.end():]
+              )
+              report = report[:page_block.start(2)] + page_fields + report[page_block.end(2):]
 
-          old_page_fields = '''        val isSection: Boolean = false,
-              val sectionName: String? = null
-          '''
-          old_page_fields = old_page_fields.replace("              ", "        ").replace("          ", "    ")
-          new_page_fields = '''        val isSection: Boolean = false,
-              val sectionName: String? = null,
-              val isStudyInterval: Boolean = false
-          '''
-          new_page_fields = new_page_fields.replace("              ", "        ").replace("          ", "    ")
-          if report.count(old_page_fields) != 1:
-              raise SystemExit("PageBlock fields did not match expected source.")
-          report = report.replace(old_page_fields, new_page_fields, 1)
-
-          study_block_marker = '''                    sectionName = "فعالیت‌های مطالعاتی",
-              draw = { canvas, y ->
-          '''
-          study_block_marker = study_block_marker.replace("              ", "        ")
-          if report.count(study_block_marker) != 1:
-              raise SystemExit("Could not uniquely locate study card block.")
+          study_marker = 'sectionName = "فعالیت‌های مطالعاتی",'
+          if report.count(study_marker) != 1:
+              raise SystemExit(f"Expected one study-card marker; found {report.count(study_marker)}.")
           report = report.replace(
-              study_block_marker,
-              '''                    sectionName = "فعالیت‌های مطالعاتی",
-                      isStudyInterval = true,
-                      draw = { canvas, y ->
-          '''.replace("              ", "        "),
+              study_marker,
+              study_marker + "\n                    isStudyInterval = true,",
               1
           )
 
-          counter_anchor = '''        var cursorY = firstPageContentStart()
-              var activeSection: String? = null
-          '''
-          counter_anchor = counter_anchor.replace("              ", "        ")
-          if report.count(counter_anchor) != 1:
-              raise SystemExit("Could not locate page counter initialization.")
-          report = report.replace(
-              counter_anchor,
-              '''        var cursorY = firstPageContentStart()
-                  var studyIntervalsOnPage = 0
-                  var activeSection: String? = null
-          '''.replace("              ", "        "),
-              1
+          def replace_one(pattern, repl, source, description):
+              updated, count = re.subn(pattern, repl, source, count=1, flags=re.MULTILINE)
+              if count != 1:
+                  raise SystemExit(f"Could not patch {description}; matches={count}.")
+              return updated
+
+          report = replace_one(
+              r'^(\s*)var cursorY = firstPageContentStart\(\)\s*$',
+              r'\1var cursorY = firstPageContentStart()\n\1var studyIntervalsOnPage = 0',
+              report,
+              "per-page interval counter"
           )
-
-          old_page_check = '''            val needsNewPage = currentPage.isNotEmpty() && cursorY + block.height + keepWithNextHeight > MAX_CONTENT_Y
-          '''
-          new_page_check = '''            val reachedStudyIntervalLimit = block.isStudyInterval && studyIntervalsOnPage >= 7
-                  val exceedsHeightLimit = cursorY + block.height + keepWithNextHeight > MAX_CONTENT_Y
-                  val needsNewPage = currentPage.isNotEmpty() && (exceedsHeightLimit || reachedStudyIntervalLimit)
-          '''.replace("              ", "        ")
-          if report.count(old_page_check) != 1:
-              raise SystemExit("Could not locate existing page overflow condition.")
-          report = report.replace(old_page_check, new_page_check, 1)
-
-          reset_anchor = '''                cursorY = continuationPageContentStart()
-          '''
-          if report.count(reset_anchor) != 1:
-              raise SystemExit("Could not locate new-page cursor reset.")
-          report = report.replace(reset_anchor, reset_anchor + "                studyIntervalsOnPage = 0\\n", 1)
-
-          add_block_anchor = '''            currentPage += block
-                  cursorY += block.height
-          '''
-          add_block_anchor = add_block_anchor.replace("              ", "        ")
-          if report.count(add_block_anchor) != 1:
-              raise SystemExit("Could not locate page block append.")
-          report = report.replace(
-              add_block_anchor,
-              add_block_anchor + "            if (block.isStudyInterval) studyIntervalsOnPage++\\n",
-              1
+          report = replace_one(
+              r'^(\s*)val needsNewPage = currentPage\.isNotEmpty\(\) && cursorY \+ block\.height \+ keepWithNextHeight > MAX_CONTENT_Y\s*$',
+              r'\1val reachedStudyIntervalLimit = block.isStudyInterval && studyIntervalsOnPage >= 7\n'
+              r'\1val exceedsHeightLimit = cursorY + block.height + keepWithNextHeight > MAX_CONTENT_Y\n'
+              r'\1val needsNewPage = currentPage.isNotEmpty() && (exceedsHeightLimit || reachedStudyIntervalLimit)',
+              report,
+              "page break condition"
+          )
+          report = replace_one(
+              r'^(\s*)cursorY = continuationPageContentStart\(\)\s*$',
+              r'\1cursorY = continuationPageContentStart()\n\1studyIntervalsOnPage = 0',
+              report,
+              "per-page counter reset"
+          )
+          report = replace_one(
+              r'^(\s*)currentPage \+= block\s*$',
+              r'\1currentPage += block\n\1if (block.isStudyInterval) studyIntervalsOnPage++',
+              report,
+              "study interval counter increment"
           )
           report_file.write_text(report, encoding="utf-8")
-          print("Applied new palettes, fixed add-class placement, and limited each image to seven study intervals.")
+          print("Applied new palettes, moved the class button, and enforced seven study intervals per image.")
           PY
 
       - name: Prepare permanent release signing
