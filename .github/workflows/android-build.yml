@@ -45,62 +45,54 @@ jobs:
         uses: android-actions/setup-android@v4
 
       - name: Install Android SDK packages
-        run: sdkmanager --install "platforms;android-37" "build-tools;36.0.0"
+        run: sdkmanager --install "platforms;android-36" "build-tools;36.0.0"
 
-      - name: Set up Gradle 9.3.1
+      - name: Set up Gradle 8.13
         uses: gradle/actions/setup-gradle@v6
         with:
-          gradle-version: "9.3.1"
+          gradle-version: "8.13"
 
-      - name: Upgrade Android toolchain and migrate project
+      - name: Pin compatible AndroidX versions and migrate Kotlin compiler options
         shell: bash
         run: |
           python3 - <<'PY'
           from pathlib import Path
 
-          root_file = Path("Ghaam/build.gradle.kts")
-          root = root_file.read_text(encoding="utf-8")
-          root = root.replace(
-              'id("com.android.application") version "8.13.2" apply false',
-              'id("com.android.application") version "9.1.1" apply false',
-              1,
-          )
-          root = root.replace(
-              '    id("org.jetbrains.kotlin.android") version "2.3.21" apply false\n',
-              "",
-              1,
-          )
-          root_file.write_text(root, encoding="utf-8")
+          build_file = Path("Ghaam/app/build.gradle.kts")
+          content = build_file.read_text(encoding="utf-8")
 
-          app_file = Path("Ghaam/app/build.gradle.kts")
-          app = app_file.read_text(encoding="utf-8")
-          app = app.replace('    id("org.jetbrains.kotlin.android")\n', "", 1)
-          app = app.replace("    compileSdk = 36\n", "    compileSdk = 37\n", 1)
+          replacements = {
+              'androidx.compose:compose-bom:2026.12.00': 'androidx.compose:compose-bom:2026.04.01',
+              'androidx.lifecycle:lifecycle-runtime-ktx:2.11.1': 'androidx.lifecycle:lifecycle-runtime-ktx:2.10.0',
+          }
 
-          legacy = '    kotlinOptions { jvmTarget = "17" }\n'
-          marker = "\nksp {"
-          if legacy not in app:
+          for old, new in replacements.items():
+              if old not in content:
+                  raise SystemExit(f"Expected dependency not found: {old}")
+              content = content.replace(old, new)
+
+          legacy = '    kotlinOptions { jvmTarget = "17" }'
+          if legacy not in content:
               raise SystemExit("Expected legacy kotlinOptions line was not found.")
-          if marker not in app:
+          content = content.replace(legacy, "", 1)
+
+          marker = '\nksp {'
+          if marker not in content:
               raise SystemExit("Expected KSP block was not found.")
-          app = app.replace(legacy, "", 1)
-          kotlin_block = (
-              "\nkotlin {\n"
-              "    compilerOptions {\n"
-              "        jvmTarget.set(org.jetbrains.kotlin.gradle.dsl.JvmTarget.JVM_17)\n"
-              "    }\n"
-              "}\n"
-              "\nksp {"
+
+          kotlin_options = (
+              '\nkotlin {\n'
+              '    compilerOptions {\n'
+              '        jvmTarget.set(org.jetbrains.kotlin.gradle.dsl.JvmTarget.JVM_17)\n'
+              '    }\n'
+              '}\n'
+              '\nksp {'
           )
-          app = app.replace(marker, kotlin_block, 1)
-          app_file.write_text(app, encoding="utf-8")
+          content = content.replace(marker, kotlin_options, 1)
+          build_file.write_text(content, encoding="utf-8")
 
-          wrapper = Path("Ghaam/gradle/wrapper/gradle-wrapper.properties")
-          props = wrapper.read_text(encoding="utf-8")
-          props = props.replace("gradle-8.13-bin.zip", "gradle-9.3.1-bin.zip")
-          wrapper.write_text(props, encoding="utf-8")
-
-          print("Project migrated to AGP 9.1.1, API 37, built-in Kotlin and compilerOptions DSL.")
+          print("Pinned Compose BOM 2026.04.01 and Lifecycle 2.10.0.")
+          print("Migrated Kotlin JVM target to compilerOptions DSL.")
           PY
 
       - name: Run unit tests and build debug APK
