@@ -329,10 +329,11 @@ jobs:
           # Fail the build unless the button is directly below the title and above the class list.
           header = re.search(header_pattern, app)
           button = re.search(button_pattern, app)
-          classes_branch = re.search(r'(?m)^        if \(classes\.isEmpty\(\) \{$', app)
+          classes_branch = re.search(r'(?m)^        if \(classes\.isEmpty\(\) \{$', app[header.end():]) if header is not None else None
+          classes_branch_start = header.end() + classes_branch.start() if header is not None and classes_branch is not None else None
           if header is None or button is None or classes_branch is None:
               raise SystemExit("Could not verify the final class section layout.")
-          if not (header.end() == button.start() and button.end() == classes_branch.start()):
+          if not (header.end() == button.start() and button.end() == classes_branch_start):
               raise SystemExit("Add-class button is not directly below the class header and before the class list.")
           if app.count("onClick = onAddClass") != 1:
               raise SystemExit("Expected exactly one add-class button after relocation.")
