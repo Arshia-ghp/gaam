@@ -5,8 +5,7 @@ on:
   push:
     branches: [main]
     paths:
-      - "Ghaam-source.zip"
-      - ".github/workflows/android-build.yml"
+      - "Ghaam/**"
 
 permissions:
   contents: read
@@ -17,25 +16,21 @@ concurrency:
 
 jobs:
   build:
-    name: Build and test Android app
+    name: Build and test Ghaam Android app
     runs-on: ubuntu-latest
     timeout-minutes: 30
 
     steps:
-      - name: Checkout repository
+      - name: Checkout source
         uses: actions/checkout@v4
 
-      - name: Verify source archive
-        shell: bash
+      - name: Verify project layout
         run: |
-          test -f Ghaam-source.zip
-          echo "aaef8d9fc605d074fab6a4618e325fd9fc98d4ace2770212786127f8d95f7d0d  Ghaam-source.zip" | sha256sum --check
-          unzip -t Ghaam-source.zip
+          test -f Ghaam/settings.gradle.kts
+          test -f Ghaam/app/build.gradle.kts
+          test -f Ghaam/app/src/main/AndroidManifest.xml
 
-      - name: Extract Android project
-        run: unzip -q Ghaam-source.zip -d .
-
-      - name: Set up JDK 17
+      - name: Set up Java 17
         uses: actions/setup-java@v4
         with:
           distribution: temurin
@@ -45,14 +40,14 @@ jobs:
         uses: android-actions/setup-android@v4
 
       - name: Install Android SDK packages
-        run: sdkmanager --install "platforms;android-36" "build-tools;36.0.0"
+        run: sdkmanager --install "platforms;android-36" "build-tools;36.0.0" "platform-tools"
 
       - name: Set up Gradle 8.13
         uses: gradle/actions/setup-gradle@v6
         with:
           gradle-version: "8.13"
 
-      - name: Pin compatible AndroidX versions and migrate Kotlin compiler options
+      - name: Prepare compatible Android dependencies and Kotlin compiler options
         shell: bash
         run: |
           python3 - <<'PY'
@@ -61,48 +56,46 @@ jobs:
           build_file = Path("Ghaam/app/build.gradle.kts")
           content = build_file.read_text(encoding="utf-8")
 
-          replacements = {
-              'androidx.compose:compose-bom:2026.12.00': 'androidx.compose:compose-bom:2026.04.01',
-              'androidx.lifecycle:lifecycle-runtime-ktx:2.11.1': 'androidx.lifecycle:lifecycle-runtime-ktx:2.10.0',
-          }
-
-          for old, new in replacements.items():
-              if old not in content:
-                  raise SystemExit(f"Expected dependency not found: {old}")
-              content = content.replace(old, new)
+          content = content.replace(
+              "androidx.compose:compose-bom:2026.12.00",
+              "androidx.compose:compose-bom:2026.04.01"
+          )
+          content = content.replace(
+              "androidx.lifecycle:lifecycle-runtime-ktx:2.11.1",
+              "androidx.lifecycle:lifecycle-runtime-ktx:2.10.0"
+          )
 
           legacy = '    kotlinOptions { jvmTarget = "17" }'
-          if legacy not in content:
-              raise SystemExit("Expected legacy kotlinOptions line was not found.")
-          content = content.replace(legacy, "", 1)
+          if legacy in content:
+              content = content.replace(legacy, "", 1)
+              marker = "\nksp {"
+              if marker not in content:
+                  raise SystemExit("KSP block not found while migrating Kotlin compiler options.")
+              block = (
+                  '\nkotlin {\n'
+                  '    compilerOptions {\n'
+                  '        jvmTarget.set(org.jetbrains.kotlin.gradle.dsl.JvmTarget.JVM_17)\n'
+                  '    }\n'
+                  '}\n'
+                  '\nksp {'
+              )
+              content = content.replace(marker, block, 1)
+          elif "compilerOptions {" not in content:
+              raise SystemExit("Neither legacy kotlinOptions nor compilerOptions block was found.")
 
-          marker = '\nksp {'
-          if marker not in content:
-              raise SystemExit("Expected KSP block was not found.")
-
-          kotlin_options = (
-              '\nkotlin {\n'
-              '    compilerOptions {\n'
-              '        jvmTarget.set(org.jetbrains.kotlin.gradle.dsl.JvmTarget.JVM_17)\n'
-              '    }\n'
-              '}\n'
-              '\nksp {'
-          )
-          content = content.replace(marker, kotlin_options, 1)
           build_file.write_text(content, encoding="utf-8")
 
           ui_file = Path("Ghaam/app/src/main/java/ir/ghaam/app/ui/GhaamApp.kt")
           ui_content = ui_file.read_text(encoding="utf-8")
           icon_old = 'Icon(Icons.Default.Palette, tint = MaterialTheme.colorScheme.primary)'
           icon_new = 'Icon(Icons.Default.Palette, contentDescription = null, tint = MaterialTheme.colorScheme.primary)'
-          if icon_old not in ui_content:
-              raise SystemExit("Expected palette Icon call was not found in GhaamApp.kt.")
-          ui_content = ui_content.replace(icon_old, icon_new, 1)
-          ui_file.write_text(ui_content, encoding="utf-8")
+          if icon_old in ui_content:
+              ui_content = ui_content.replace(icon_old, icon_new, 1)
+              ui_file.write_text(ui_content, encoding="utf-8")
+          elif icon_new not in ui_content:
+              raise SystemExit("Palette icon call was not found in the expected form.")
 
-          print("Pinned Compose BOM 2026.04.01 and Lifecycle 2.10.0.")
-          print("Migrated Kotlin JVM target to compilerOptions DSL.")
-          print("Fixed the palette icon accessibility parameter in GhaamApp.kt.")
+          print("Build compatibility preparation completed.")
           PY
 
       - name: Run unit tests and build debug APK
