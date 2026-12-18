@@ -16,9 +16,9 @@ tests_dir.mkdir(exist_ok=True)
 # Match the 14 Android palettes so the web and native clients stay visually consistent.
 light_palettes = {
     "forest": ["#EDE8DD","#F5F1E7","#E3DCCC","#4B607D","#987344","#332F28","#615C54"],
-    "emerald": ["#E9EFE8","#F3F6EF","#DBE6DD","#39705E","#927443","#28382F","#59665D"],
+    "emerald": ["#E9EFE8","#F3F6EF","#DBE6DD","#39705E","#927443","#28382F","#4F5D52"],
     "coffee": ["#EFE6DA","#F6F0E7","#E7DACB","#735038","#A77E4D","#34281F","#64564B"],
-    "gold": ["#E9EDE1","#F2F4EA","#DCE4D4","#355F4B","#96713B","#29382F","#59665D"],
+    "gold": ["#E9EDE1","#F2F4EA","#DCE4D4","#355F4B","#96713B","#29382F","#4F5D52"],
     "clay": ["#F1E7E5","#F8F0ED","#E8D8D8","#965B6B","#9A754E","#3A2B2B","#6A575B"],
     "sage": ["#E9E9DD","#F2F1E5","#DBE0D0","#526C5C","#94774D","#2D382F","#586458"],
     "paper": ["#E9E6DC","#F2EFE5","#DEDCD2","#526779","#94764D","#2B333A","#5A626A"],
