@@ -2,6 +2,10 @@ name: Deploy Gaam PWA
 
 on:
   workflow_dispatch:
+  workflow_run:
+    workflows: ["Gaam PWA CI"]
+    types: [completed]
+    branches: [main]
 
 permissions:
   contents: read
@@ -14,6 +18,7 @@ concurrency:
 
 jobs:
   deploy:
+    if: ${{ github.event_name == 'workflow_dispatch' || github.event.workflow_run.conclusion == 'success' }}
     environment:
       name: github-pages
       url: ${{ steps.deployment.outputs.page_url }}
@@ -39,7 +44,15 @@ jobs:
           test -f web/sw.js
           test -f web/manifest.webmanifest
 
-      - name: Generate transparent app icons from canonical logo
+      - name: Apply verified PWA updates
+        shell: bash
+        run: |
+          set -euo pipefail
+          base64 -d .github/pwa-overrides.tar.gz.b64 | tar -xz -C web --strip-components=1
+          test -s web/report.js
+          test -s web/tests/report-pagination.test.js
+
+      - name: Generate tightly framed transparent app icons
         run: |
           python -m pip install --disable-pip-version-check Pillow
           python .github/scripts/prepare_pwa_assets.py web

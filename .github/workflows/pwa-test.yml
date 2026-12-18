@@ -9,12 +9,14 @@ on:
       - "assets/ghaam-logo.webp"
       - ".github/workflows/pwa-test.yml"
       - ".github/scripts/prepare_pwa_assets.py"
+      - ".github/pwa-overrides.tar.gz.b64"
   pull_request:
     paths:
       - "Ghaam-PWA-source.zip"
       - "assets/ghaam-logo.webp"
       - ".github/workflows/pwa-test.yml"
       - ".github/scripts/prepare_pwa_assets.py"
+      - ".github/pwa-overrides.tar.gz.b64"
 
 permissions:
   contents: read
@@ -51,6 +53,15 @@ jobs:
           test -f web/sw.js
           test -f web/manifest.webmanifest
 
+      - name: Apply verified PWA updates
+        shell: bash
+        run: |
+          set -euo pipefail
+          base64 -d .github/pwa-overrides.tar.gz.b64 | tar -xz -C web --strip-components=1
+          test -s web/report.js
+          test -s web/tests/report-pagination.test.js
+          test -s web/tests/browser-smoke.mjs
+
       - name: Prepare transparent branding from canonical logo
         run: |
           python -m pip install --disable-pip-version-check Pillow
@@ -58,8 +69,7 @@ jobs:
 
       - name: Run unit and static checks
         working-directory: web
-        run: |
-          npm run check
+        run: npm run check
 
       - name: Install Chromium for browser smoke tests
         working-directory: web
@@ -89,9 +99,13 @@ jobs:
               with Image.open(path) as image:
                   assert image.mode == "RGBA"
                   assert image.size[0] == image.size[1]
+                  bbox = image.getchannel("A").point(lambda v: 255 if v > 8 else 0).getbbox()
+                  assert bbox, path
+                  ratio = max(bbox[2]-bbox[0], bbox[3]-bbox[1]) / image.width
+                  assert ratio >= 0.65, (path, ratio)
           assert (root / "sw.js").is_file()
           assert (root / "assets/ghaam-apple-touch-icon-180.png").is_file()
-          print("PWA manifest, service worker, transparent icons and Apple touch icon verified.")
+          print("PWA manifest, service worker and well-framed transparent icons verified.")
           PY
 
       - name: Remove browser-test tooling from deployable site
