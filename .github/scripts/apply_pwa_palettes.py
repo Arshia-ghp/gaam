@@ -11,11 +11,11 @@ bt = chr(96)
 if "id: 'monochrome'" not in app:
     marker = "  { id: 'blue', name: 'آبی مه‌آلود', dark: ['#13232E','#1D3544','#2A4A5C','#79ADC0','#D5AD73','#F0F6F8','#B7CBD2'], light: ['#EFF5F7','#FAFCFD','#E0EBEF','#3F7182','#A77D47','#243942','#667E87'], samples: ['#13232E','#79ADC0','#D5AD73','#E0EBEF'] }\n];"
     additions = """  { id: 'blue', name: 'آبی مه‌آلود', dark: ['#13232E','#1D3544','#2A4A5C','#79ADC0','#D5AD73','#F0F6F8','#B7CBD2'], light: ['#EFF5F7','#FAFCFD','#E0EBEF','#3F7182','#A77D47','#243942','#667E87'], samples: ['#13232E','#79ADC0','#D5AD73','#E0EBEF'] },
-  { id: 'monochrome', name: 'سیاه‌وسفید مات', dark: ['#111214','#1B1C1F','#25272B','#E5E7EB','#BFC3CA','#F5F5F4','#B7BBC2'], light: ['#F5F5F3','#FFFFFF','#E9E9E6','#363A40','#777D86','#202226','#656A72'], samples: ['#111214','#25272B','#BFC3CA','#F5F5F3'] },
-  { id: 'pastel-lilac', group: 'pastel', name: 'یاسی و نعنایی', dark: ['#211D2B','#2B2638','#383246','#D0B8F0','#A9DCCB','#F5F0FA','#C8BDCE'], light: ['#F6F1FB','#FFFCFF','#EDE5F5','#795C9F','#4B917E','#30283A','#74697F'], samples: ['#D0B8F0','#A9DCCB','#EDE5F5','#4B917E'] },
-  { id: 'pastel-peach', group: 'pastel', name: 'هلویی و رز', dark: ['#2B2023','#392A2E','#4B363B','#F0B9B2','#EDC99F','#FFF3F0','#D9C3C3'], light: ['#FFF4F1','#FFFBF9','#F4E5E1','#A65364','#A87748','#35272A','#806D70'], samples: ['#F0B9B2','#EDC99F','#F4E5E1','#A65364'] },
-  { id: 'pastel-sky', group: 'pastel', name: 'آبی آسمانی', dark: ['#19252E','#223641','#2D4756','#A7D8EA','#CDBCEB','#F0F8FB','#BBD0D7'], light: ['#F0F8FC','#FCFEFF','#E3F0F6','#397B96','#806AA9','#243640','#6A828D'], samples: ['#A7D8EA','#CDBCEB','#E3F0F6','#397B96'] },
-  { id: 'pastel-sage', group: 'pastel', name: 'مریم‌گلی و لیمویی', dark: ['#202A22','#2C3A30','#3A4B3D','#BBDDB6','#E8D59A','#F4F8EF','#C1CEBF'], light: ['#F3F7F0','#FCFDF9','#E4EDE2','#557D60','#94783B','#2D3A31','#708073'], samples: ['#BBDDB6','#E8D59A','#E4EDE2','#557D60'] }
+  { id: 'monochrome', name: 'سیاه‌وسفید مات', dark: ['#111214','#1B1C1F','#25272B','#E5E7EB','#BFC3CA','#F5F5F4','#B7BBC2'], light: ['#F5F5F3','#FFFFFF','#E9E9E6','#363A40','#777D86','#202226','#5F646C'], samples: ['#111214','#25272B','#BFC3CA','#F5F5F3'] },
+  { id: 'pastel-lilac', group: 'pastel', name: 'یاسی و نعنایی', dark: ['#211D2B','#2B2638','#383246','#D0B8F0','#A9DCCB','#F5F0FA','#C8BDCE'], light: ['#F6F1FB','#FFFCFF','#EDE5F5','#795C9F','#4B917E','#30283A','#6C6177'], samples: ['#D0B8F0','#A9DCCB','#EDE5F5','#4B917E'] },
+  { id: 'pastel-peach', group: 'pastel', name: 'هلویی و رز', dark: ['#2B2023','#392A2E','#4B363B','#F0B9B2','#EDC99F','#FFF3F0','#D9C3C3'], light: ['#FFF4F1','#FFFBF9','#F4E5E1','#A65364','#A87748','#35272A','#766164'], samples: ['#F0B9B2','#EDC99F','#F4E5E1','#A65364'] },
+  { id: 'pastel-sky', group: 'pastel', name: 'آبی آسمانی', dark: ['#19252E','#223641','#2D4756','#A7D8EA','#CDBCEB','#F0F8FB','#BBD0D7'], light: ['#F0F8FC','#FCFEFF','#E3F0F6','#397B96','#806AA9','#243640','#536B76'], samples: ['#A7D8EA','#CDBCEB','#E3F0F6','#397B96'] },
+  { id: 'pastel-sage', group: 'pastel', name: 'مریم‌گلی و لیمویی', dark: ['#202A22','#2C3A30','#3A4B3D','#BBDDB6','#E8D59A','#F4F8EF','#C1CEBF'], light: ['#F3F7F0','#FCFDF9','#E4EDE2','#557D60','#94783B','#2D3A31','#596D5D'], samples: ['#BBDDB6','#E8D59A','#E4EDE2','#557D60'] }
 ];"""
     if marker not in app:
         raise SystemExit("Could not find the known palette insertion point in app.js")
@@ -124,8 +124,27 @@ if browser_test.exists():
     await page.locator('[data-theme-mode="' + mode + '"]').click();
     for (const id of paletteIds) {
       await page.locator('[data-palette="' + id + '"]').click();
-      const values = await page.evaluate(() => ['--bg','--surface','--card','--primary','--accent','--text','--muted'].map(name => getComputedStyle(document.documentElement).getPropertyValue(name).trim()));
-      assert.ok(values.every(value => value && CSS.supports('color', value)), 'palette ' + id + ' (' + mode + ') must provide valid CSS colors');
+      const result = await page.evaluate(() => {
+        const read = name => getComputedStyle(document.documentElement).getPropertyValue(name).trim();
+        const values = ['--bg','--surface','--card','--primary','--accent','--text','--muted'].map(read);
+        const valid = values.every(value => {
+          const probe = document.createElement('span');
+          probe.style.color = value;
+          return Boolean(probe.style.color);
+        });
+        const luminance = color => {
+          const channels = color.slice(1).match(/.{2}/g).map(part => parseInt(part, 16) / 255).map(value => value <= 0.04045 ? value / 12.92 : ((value + 0.055) / 1.055) ** 2.4);
+          return 0.2126 * channels[0] + 0.7152 * channels[1] + 0.0722 * channels[2];
+        };
+        const ratio = (a, b) => {
+          const pair = [luminance(a), luminance(b)].sort((x, y) => y - x);
+          return (pair[0] + 0.05) / (pair[1] + 0.05);
+        };
+        const contrast = Math.min(ratio(read('--text'), read('--bg')), ratio(read('--muted'), read('--bg')), ratio(read('--text'), read('--card')), ratio(read('--muted'), read('--card')));
+        return { valid, contrast };
+      });
+      assert.ok(result.valid, 'palette ' + id + ' (' + mode + ') must provide valid CSS colors');
+      if (id === 'monochrome' || id.startsWith('pastel-')) assert.ok(result.contrast >= 4.5, 'palette ' + id + ' (' + mode + ') must keep text contrast at or above 4.5:1');
     }
   }
   await page.locator('[data-theme-mode="dark"]').click();
