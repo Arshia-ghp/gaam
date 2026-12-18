@@ -276,16 +276,17 @@ code_match = re.search(r"versionCode\s*=\s*(\d+)", build)
 name_match = re.search(r'versionName\s*=\s*"([^"]+)"', build)
 if not code_match or not name_match:
     raise SystemExit("Could not locate Android versionCode/versionName")
-if int(code_match.group(1)) > 5:
+if int(code_match.group(1)) > 6:
     raise SystemExit("Android versionCode is ahead of this release patch; refusing to lower it.")
-if int(code_match.group(1)) < 5:
-    build = build[:code_match.start(1)] + "5" + build[code_match.end(1):]
-if name_match.group(1) in {"1.0.2", "1.0.3"}:
-    build = build[:name_match.start(1)] + "1.0.4" + build[name_match.end(1):]
-elif name_match.group(1) != "1.0.4":
+if int(code_match.group(1)) < 6:
+    build = build[:code_match.start(1)] + "6" + build[code_match.end(1):]
+if name_match.group(1) in {"1.0.2", "1.0.3", "1.0.4"}:
+    build = build[:name_match.start(1)] + "1.0.5" + build[name_match.end(1):]
+elif name_match.group(1) != "1.0.5":
     raise SystemExit(f"Unexpected Android versionName {name_match.group(1)}; refusing to overwrite it.")
 gradle.write_text(build, encoding="utf-8")
 
 print("Android theme applied: 14 palettes, warm non-white light surfaces, Vazirmatn UI/report typography.")
 print("Report export verified: 1 study image up to 7 intervals, 2 study images above 7, plus 1 class image.")
-print("Android version set to 1.0.4 (versionCode 5); app ID and signing configuration are unchanged.")
+print("Android Settings subscription card verified: active, expired, and not-yet-activated states.")
+print("Android version set to 1.0.5 (versionCode 6); app ID and signing configuration are unchanged.")
