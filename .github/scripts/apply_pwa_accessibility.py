@@ -35,7 +35,7 @@ for palette_id, colors in light_palettes.items():
     # The palette IDs are unique and each palette has a single light array.
     pattern = re.compile(
         r"(\{\s*id:\s*['\"]" + re.escape(palette_id) +
-        r"['\"][^\\n]*?light:\s*)\[[^\]]+\]"
+        r"['\"][^\n]*?light:\s*)\[[^\]]+\]"
     )
     app, count = pattern.subn(lambda match: match.group(1) + "[" + ",".join("'" + c + "'" for c in colors) + "]", app, count=1)
     if count != 1:
