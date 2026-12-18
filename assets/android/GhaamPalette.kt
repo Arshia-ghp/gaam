@@ -4,7 +4,13 @@ import androidx.compose.material3.darkColorScheme
 import androidx.compose.material3.lightColorScheme
 import androidx.compose.ui.graphics.Color
 
-private fun color(hex: String): Color = Color(android.graphics.Color.parseColor(hex))
+private fun color(hex: String): Color {
+    val digits = hex.removePrefix("#")
+    require(digits.length == 6 || digits.length == 8) { "Expected #RRGGBB or #AARRGGBB, got: $hex" }
+    val value = digits.toLong(16)
+    val argb = if (digits.length == 6) (0xFF000000L or value) else value
+    return Color(argb)
+}
 
 data class GhaamPalette(
     val id: String,
