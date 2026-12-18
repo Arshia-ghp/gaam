@@ -95,6 +95,83 @@ elif "پالت‌های پاستیلی و مدرن" not in app:
     raise SystemExit("Could not locate the Android palette list in GhaamApp.kt")
 app_file.write_text(app, encoding="utf-8")
 
+# Show the 90-day subscription status in Android Settings, matching the PWA wording.
+app = app_file.read_text(encoding="utf-8")
+if "import ir.ghaam.app.license.GhaamLicenseManager" not in app:
+    import_anchor = "import ir.ghaam.app.data.StudyEntry\n"
+    if import_anchor not in app:
+        raise SystemExit("Could not locate Android imports for license status")
+    app = app.replace(import_anchor, import_anchor + "import ir.ghaam.app.license.GhaamLicenseManager\n", 1)
+if "import kotlinx.coroutines.delay" not in app:
+    delay_anchor = "import kotlinx.coroutines.Dispatchers\n"
+    if delay_anchor not in app:
+        raise SystemExit("Could not locate coroutine imports for license status")
+    app = app.replace(delay_anchor, delay_anchor + "import kotlinx.coroutines.delay\n", 1)
+
+settings_signature = """    onDarkModeChange: (Boolean) -> Unit
+) {
+    Scaffold("""
+settings_replacement = """    onDarkModeChange: (Boolean) -> Unit
+) {
+    val context = LocalContext.current
+    var licenseStatus by remember(context) { mutableStateOf(GhaamLicenseManager.status(context)) }
+    LaunchedEffect(context) {
+        while (true) {
+            licenseStatus = GhaamLicenseManager.status(context)
+            delay(30_000L)
+        }
+    }
+    Scaffold("""
+if "GhaamLicenseManager.status(context)" not in app:
+    if settings_signature not in app:
+        raise SystemExit("Could not locate Android SettingsScreen declaration")
+    app = app.replace(settings_signature, settings_replacement, 1)
+
+status_card = """            Card(
+                shape = RoundedCornerShape(23.dp),
+                colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceVariant)
+            ) {
+                Column(
+                    Modifier.fillMaxWidth().padding(17.dp),
+                    verticalArrangement = Arrangement.spacedBy(7.dp)
+                ) {
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Icon(Icons.Default.Schedule, contentDescription = null, tint = MaterialTheme.colorScheme.primary)
+                        Spacer(Modifier.width(9.dp))
+                        Text("وضعیت اشتراک", fontWeight = FontWeight.Bold)
+                    }
+                    Text(
+                        text = when {
+                            licenseStatus.isActive -> "اشتراک فعال است؛ ${toPersianDigits(licenseStatus.remainingDays)} روز باقی مانده."
+                            licenseStatus.hasExpiredBefore -> "اشتراک ۹۰ روزه به پایان رسیده است."
+                            else -> "اشتراک هنوز فعال نشده است."
+                        },
+                        fontSize = 13.sp,
+                        fontWeight = FontWeight.SemiBold,
+                        color = if (licenseStatus.isActive) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurface
+                    )
+                    Text(
+                        "اعتبار هر کد از نخستین فعال‌سازی، ۹۰ روز محاسبه می‌شود.",
+                        fontSize = 11.sp,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                }
+            }
+"""
+footer_anchor = """            Text("گام · گزارش امروز من", modifier = Modifier.fillMaxWidth(), textAlign = TextAlign.Center, color = MaterialTheme.colorScheme.onSurfaceVariant, fontSize = 11.sp)"""
+if 'Text("وضعیت اشتراک", fontWeight = FontWeight.Bold)' not in app:
+    if footer_anchor not in app:
+        raise SystemExit("Could not locate Android SettingsScreen footer")
+    app = app.replace(footer_anchor, status_card + "\n" + footer_anchor, 1)
+
+if "GhaamLicenseManager.status(context)" not in app:
+    raise SystemExit("License status refresh is missing from Android Settings")
+if "toPersianDigits(licenseStatus.remainingDays)" not in app:
+    raise SystemExit("Remaining-days text is missing from Android Settings")
+if "اعتبار هر کد از نخستین فعال‌سازی، ۹۰ روز محاسبه می‌شود." not in app:
+    raise SystemExit("90-day subscription explanation is missing from Android Settings")
+app_file.write_text(app, encoding="utf-8")
+
 # Use the same bundled Vazirmatn family in all generated report images.
 report = renderer.read_text(encoding="utf-8")
 if "import android.graphics.Typeface" not in report:
