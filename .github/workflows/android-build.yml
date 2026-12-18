@@ -420,6 +420,14 @@ jobs:
           print("Pagination verified: each image can contain at most three study cards.")
           PY
 
+      - name: Apply warm accessible palettes and Vazirmatn typography
+        shell: bash
+        env:
+          PROJECT_DIR: ${{ steps.locate.outputs.project_dir }}
+        run: |
+          set -euo pipefail
+          python3 .github/scripts/apply_android_theme.py "$PROJECT_DIR"
+
       - name: Install the selected transparent Ghaam logo
         shell: bash
         env:
