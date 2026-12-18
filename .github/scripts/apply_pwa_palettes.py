@@ -1,7 +1,6 @@
 #!/usr/bin/env python3
 """Add matte monochrome and modern pastel palettes to the Gaam PWA."""
 from pathlib import Path
-import re
 import sys
 
 web = Path(sys.argv[1] if len(sys.argv) > 1 else "web")
@@ -22,19 +21,30 @@ if "id: 'monochrome'" not in app:
         raise SystemExit("Could not find the known palette insertion point in app.js")
     app = app.replace(marker, additions, 1)
 
-# Divide the nine existing themes + monochrome from four pastel themes.
-if "پالت‌های پاستیلی و مدرن" not in app:
-    pattern = re.compile(r"PALETTES\.map\(p => " + re.escape(bt) + r"(.*?)" + re.escape(bt) + r"\)\.join\(''\)")
-    match = pattern.search(app)
-    if not match:
-        raise SystemExit("Could not find the palette-option rendering expression")
-    item = match.group(1)
-    grouped = (
-        "PALETTES.filter(p => p.group !== 'pastel').map(p => " + bt + item + bt + ").join('')"
-        + " + '<div class=\"palette-group-heading\"><strong>پالت‌های پاستیلی و مدرن</strong><small>رنگ‌های ملایم با کنتراست مناسب</small></div>' + "
-        + "PALETTES.filter(p => p.group === 'pastel').map(p => " + bt + item + bt + ").join('')"
-    )
-    app = app[:match.start()] + grouped + app[match.end():]
+if "function paletteOption(p)" not in app:
+    start = app.index("function settingsScreen() {")
+    end = app.index("\nfunction render()", start)
+    new_functions = """function paletteOption(p) {
+  return \\x60<button class="palette-option $\u007bp.id === state.paletteId ? 'selected' : ''}" data-palette="$\u007bp.id}"><span class="palette-copy"><strong>$\u007bp.name}</strong><small>$\u007bstate.darkMode ? 'نسخهٔ تاریک' : 'نسخهٔ روشن'}</small></span><span class="swatches">$ \u007bp.samples.map(c => \\x60<i style="background:$\u007bc}"></i>\\x60).join('')}</span>$\u007bp.id === state.paletteId ? '<span class="palette-check">✓</span>' : ''}</button>\\x60;
+}
+
+function settingsScreen() {
+  const status = getLicenseStatus();
+  const standardPalettes = PALETTES.filter(p => p.group !== 'pastel');
+  const pastelPalettes = PALETTES.filter(p => p.group === 'pastel');
+  return \\x60<div class="page-content settings-page">
+    <div class="settings-intro"><span class="large-setting-icon">◈</span><div><h1>شخصی‌سازی گام</h1><p>ظاهر گام را مطابق سلیقه‌ات انتخاب کن. تغییر تم روی گزارش‌های ذخیره‌شده اثری ندارد.</p></div></div>
+    <section class="settings-section"><h2>حالت نمایش</h2><div class="segmented-control">
+      <button class="$\u007b!state.darkMode ? 'selected' : ''}" data-theme-mode="light">روشن</button><button class="$\u007bstate.darkMode ? 'selected' : ''}" data-theme-mode="dark">تاریک</button>
+    </div></section>
+    <section class="settings-section"><h2>پالت رنگی</h2><div class="palette-list">$\u007bstandardPalettes.map(paletteOption).join('')}<div class="palette-group-heading"><strong>پالت‌های پاستیلی و مدرن</strong><small>رنگ‌های ملایم با کنتراست مناسب</small></div>$\u007bpastelPalettes.map(paletteOption).join('')}</div></section>
+    <section class="settings-section license-status-card"><h2>وضعیت اشتراک</h2><p>$\u007bstatus.isActive ? \x60اشتراک فعال است؛ $\u007btoPersianDigits(status.remainingDays)} روز باقی مانده.\x60 : status.hasExpiredBefore ? 'اشتراک شما به پایان رسیده است.' : 'اشتراک فعال نشده است.'}</p><small>اعتبار هر کد از نخستین فعال‌سازی، ۹۰ روز محاسبه می‌شود.</small></section>
+    <footer class="settings-footer">گام · گزارش امروز من</footer>
+  </div>\\x60;
+}
+"""
+    # Python interprets escaped delimiters/braces into the JS template-literal syntax.
+    app = app[:start] + new_functions + app[end:]
 app_path.write_text(app, encoding="utf-8")
 
 css = css_path.read_text(encoding="utf-8")
@@ -98,7 +108,6 @@ test('service worker shell cache is versioned for client refresh', async () => {
 });
 """, encoding="utf-8")
 
-# Extend real-browser smoke tests to exercise every palette in both modes.
 browser_test = test_dir / "browser-smoke.mjs"
 if browser_test.exists():
     smoke = browser_test.read_text(encoding="utf-8")
