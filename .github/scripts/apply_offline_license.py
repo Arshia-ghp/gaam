@@ -64,11 +64,11 @@ def main() -> None:
 
     current_code = int(code_matches[0].group(1))
     current_name = name_matches[0].group(1)
-    if current_code in {3, 4} and current_name in {"1.0.2", "1.0.3"}:
-        gradle = gradle[:code_matches[0].start(1)] + "5" + gradle[code_matches[0].end(1):]
+    if current_code in {3, 4, 5} and current_name in {"1.0.2", "1.0.3", "1.0.4"}:
+        gradle = gradle[:code_matches[0].start(1)] + "6" + gradle[code_matches[0].end(1):]
         name_matches = list(re.finditer(r'(?m)^\s*versionName\s*=\s*"([^"]+)"\s*$', gradle))
-        gradle = gradle[:name_matches[0].start(1)] + "1.0.4" + gradle[name_matches[0].end(1):]
-    elif current_code == 5 and current_name == "1.0.4":
+        gradle = gradle[:name_matches[0].start(1)] + "1.0.5" + gradle[name_matches[0].end(1):]
+    elif current_code == 6 and current_name == "1.0.5":
         pass
     else:
         fail(f"Unexpected app version {current_name} ({current_code}); review before applying the license release")
@@ -82,12 +82,12 @@ def main() -> None:
             fail(f"license file was not installed: {destination}")
 
     checked_gradle = gradle_file.read_text(encoding="utf-8")
-    if 'versionCode = 5' not in checked_gradle or 'versionName = "1.0.4"' not in checked_gradle:
+    if 'versionCode = 6' not in checked_gradle or 'versionName = "1.0.5"' not in checked_gradle:
         fail("version bump verification failed")
 
     print("Offline Ghaam license gate installed.")
     print("Activation: signed shared code, offline verification, 90 days from first activation.")
-    print("Source version: 1.0.4 (versionCode 5). Existing Room data is not touched.")
+    print("Source version: 1.0.5 (versionCode 6). Existing Room data is not touched.")
 
 
 if __name__ == "__main__":
