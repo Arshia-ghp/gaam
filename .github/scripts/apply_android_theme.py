@@ -26,6 +26,15 @@ for required in [ui / "GhaamApp.kt", ui / "GhaamTheme.kt", renderer, gradle]:
 shutil.copy2(repo / "assets/android/GhaamPalette.kt", ui / "GhaamPalette.kt")
 shutil.copy2(repo / "assets/android/GhaamTheme.kt", ui / "GhaamTheme.kt")
 
+# Unit tests lock in the warm surfaces, palette count and contrast ratios.
+test_destination = project / "app/src/test/java/ir/ghaam/app/ui"
+test_destination.mkdir(parents=True, exist_ok=True)
+shutil.copy2(
+    repo / "assets/android/GhaamPaletteAccessibilityTest.kt",
+    test_destination / "GhaamPaletteAccessibilityTest.kt"
+)
+
+
 font_source = repo / "assets/fonts"
 font_resources = project / "app/src/main/res/font"
 font_assets = project / "app/src/main/assets/fonts"
