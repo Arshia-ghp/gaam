@@ -9,6 +9,7 @@ on:
       - "assets/ghaam-logo.webp"
       - ".github/workflows/pwa-test.yml"
       - ".github/scripts/prepare_pwa_assets.py"
+      - ".github/scripts/apply_pwa_palettes.py"
       - ".github/pwa-overrides.tar.gz.b64"
   pull_request:
     paths:
@@ -61,6 +62,9 @@ jobs:
           test -s web/report.js
           test -s web/tests/report-pagination.test.js
           test -s web/tests/browser-smoke.mjs
+
+      - name: Add matte monochrome and pastel palettes
+        run: python .github/scripts/apply_pwa_palettes.py web
 
       - name: Prepare transparent branding from canonical logo
         run: |
