@@ -142,7 +142,7 @@ status_card = """            Card(
                     }
                     Text(
                         text = when {
-                            licenseStatus.isActive -> "اشتراک فعال است؛ ${toPersianDigits(licenseStatus.remainingDays)} روز باقی مانده."
+                            licenseStatus.isActive -> "اشتراک فعال است؛ ${licenseStatus.remainingDays.toString().toPersianDigits()} روز باقی مانده."
                             licenseStatus.hasExpiredBefore -> "اشتراک ۹۰ روزه به پایان رسیده است."
                             else -> "اشتراک هنوز فعال نشده است."
                         },
@@ -166,7 +166,7 @@ if 'Text("وضعیت اشتراک", fontWeight = FontWeight.Bold)' not in app:
 
 if "GhaamLicenseManager.status(context)" not in app:
     raise SystemExit("License status refresh is missing from Android Settings")
-if "toPersianDigits(licenseStatus.remainingDays)" not in app:
+if "licenseStatus.remainingDays.toString().toPersianDigits()" not in app:
     raise SystemExit("Remaining-days text is missing from Android Settings")
 if "اعتبار هر کد از نخستین فعال‌سازی، ۹۰ روز محاسبه می‌شود." not in app:
     raise SystemExit("90-day subscription explanation is missing from Android Settings")
