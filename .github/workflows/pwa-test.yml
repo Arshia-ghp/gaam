@@ -5,13 +5,13 @@ on:
   push:
     branches: [main]
     paths:
-      - "Gaam-PWA-source.zip"
+      - "Ghaam-PWA-source.zip"
       - "assets/ghaam-logo.webp"
       - ".github/workflows/pwa-test.yml"
       - ".github/scripts/prepare_pwa_assets.py"
   pull_request:
     paths:
-      - "Gaam-PWA-source.zip"
+      - "Ghaam-PWA-source.zip"
       - "assets/ghaam-logo.webp"
       - ".github/workflows/pwa-test.yml"
       - ".github/scripts/prepare_pwa_assets.py"
@@ -41,10 +41,10 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          test -s Gaam-PWA-source.zip
-          unzip -t Gaam-PWA-source.zip
+          test -s Ghaam-PWA-source.zip
+          unzip -t Ghaam-PWA-source.zip
           rm -rf web
-          unzip -oq Gaam-PWA-source.zip
+          unzip -oq Ghaam-PWA-source.zip
           test -f web/index.html
           test -f web/app.js
           test -f web/license.js

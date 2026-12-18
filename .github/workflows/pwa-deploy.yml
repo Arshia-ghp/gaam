@@ -31,10 +31,10 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          test -s Gaam-PWA-source.zip
-          unzip -t Gaam-PWA-source.zip
+          test -s Ghaam-PWA-source.zip
+          unzip -t Ghaam-PWA-source.zip
           rm -rf web
-          unzip -oq Gaam-PWA-source.zip
+          unzip -oq Ghaam-PWA-source.zip
           test -f web/index.html
           test -f web/sw.js
           test -f web/manifest.webmanifest
