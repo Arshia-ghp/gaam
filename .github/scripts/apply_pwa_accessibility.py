@@ -120,8 +120,8 @@ css_file.write_text(css, encoding="utf-8")
 
 # Ensure offline installs cache the bundled font files and remove the old font cache.
 sw = sw_file.read_text(encoding="utf-8")
-sw = sw.replace("gaam-pwa-shell-v5", "gaam-pwa-shell-v6")
-if "gaam-pwa-shell-v6" not in sw:
+sw = sw.replace("gaam-pwa-shell-v5", "gaam-pwa-shell-v7")
+if "gaam-pwa-shell-v7" not in sw:
     raise SystemExit("Unexpected service worker cache version")
 font_entries = [
     "  './assets/fonts/vazirmatn-regular.ttf',",
@@ -139,7 +139,7 @@ sw_file.write_text(sw, encoding="utf-8")
 # The palette step creates its own contract test before the cache gets a final version.
 palette_contract = tests_dir / "palette-contract.test.js"
 if palette_contract.exists():
-    contract_text = palette_contract.read_text(encoding="utf-8").replace("gaam-pwa-shell-v5", "gaam-pwa-shell-v6")
+    contract_text = palette_contract.read_text(encoding="utf-8").replace("gaam-pwa-shell-v5", "gaam-pwa-shell-v7")
     palette_contract.write_text(contract_text, encoding="utf-8")
 
 # Automated checks for eye-comfort surfaces, WCAG contrast and offline font availability.
@@ -187,7 +187,7 @@ test('Vazirmatn is bundled locally with regular and bold weights', () => {
   assert.match(css, /font-family:\\s*["']Vazirmatn["']/);
   assert.ok(css.includes('vazirmatn-regular.ttf'));
   assert.ok(css.includes('vazirmatn-bold.ttf'));
-  assert.ok(sw.includes('gaam-pwa-shell-v6'));
+  assert.ok(sw.includes('gaam-pwa-shell-v7'));
   for (const name of ['regular','medium','semibold','bold']) {
     assert.ok(sw.includes('vazirmatn-' + name + '.ttf'));
   }
