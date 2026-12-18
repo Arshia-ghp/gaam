@@ -1,0 +1,102 @@
+name: Ghaam PWA CI
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - "Ghaam-PWA-source.zip"
+      - "assets/ghaam-logo.webp"
+      - ".github/workflows/pwa-test.yml"
+      - ".github/scripts/prepare_pwa_assets.py"
+  pull_request:
+    paths:
+      - "Ghaam-PWA-source.zip"
+      - "assets/ghaam-logo.webp"
+      - ".github/workflows/pwa-test.yml"
+      - ".github/scripts/prepare_pwa_assets.py"
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ghaam-pwa-ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  test:
+    name: Test Ghaam PWA
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Set up Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+
+      - name: Validate and extract PWA source
+        shell: bash
+        run: |
+          set -euo pipefail
+          test -s Ghaam-PWA-source.zip
+          unzip -t Ghaam-PWA-source.zip
+          rm -rf web
+          unzip -oq Ghaam-PWA-source.zip
+          test -f web/index.html
+          test -f web/app.js
+          test -f web/license.js
+          test -f web/sw.js
+          test -f web/manifest.webmanifest
+
+      - name: Prepare transparent branding from canonical logo
+        run: |
+          python -m pip install --disable-pip-version-check Pillow
+          python .github/scripts/prepare_pwa_assets.py web
+
+      - name: Run unit and static checks
+        working-directory: web
+        run: |
+          npm run check
+
+      - name: Install Chromium for browser smoke tests
+        working-directory: web
+        run: |
+          npm install --no-save playwright
+          npx playwright install --with-deps chromium
+
+      - name: Run browser persistence and offline smoke test
+        working-directory: web
+        run: node tests/browser-smoke.mjs
+
+      - name: Verify installable PWA contract
+        shell: bash
+        run: |
+          python - <<'PY'
+          import json
+          from pathlib import Path
+          from PIL import Image
+
+          root = Path("web")
+          manifest = json.loads((root / "manifest.webmanifest").read_text(encoding="utf-8"))
+          assert manifest.get("display") in {"standalone", "fullscreen", "minimal-ui"}
+          assert manifest.get("start_url")
+          for item in manifest.get("icons", []):
+              path = root / item["src"].lstrip("./")
+              assert path.is_file(), path
+              with Image.open(path) as image:
+                  assert image.mode == "RGBA"
+                  assert image.size[0] == image.size[1]
+          assert (root / "sw.js").is_file()
+          assert (root / "assets/ghaam-apple-touch-icon-180.png").is_file()
+          print("PWA manifest, service worker, transparent icons and Apple touch icon verified.")
+          PY
+
+      - name: Upload tested PWA bundle
+        uses: actions/upload-artifact@v4
+        with:
+          name: ghaam-pwa-tested-web
+          path: web/
+          retention-days: 14

@@ -1,0 +1,61 @@
+name: Deploy Ghaam PWA
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: ghaam-pwa-pages
+  cancel-in-progress: true
+
+jobs:
+  deploy:
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Set up Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+
+      - name: Validate and extract PWA source
+        shell: bash
+        run: |
+          set -euo pipefail
+          test -s Ghaam-PWA-source.zip
+          unzip -t Ghaam-PWA-source.zip
+          rm -rf web
+          unzip -oq Ghaam-PWA-source.zip
+          test -f web/index.html
+          test -f web/sw.js
+          test -f web/manifest.webmanifest
+
+      - name: Generate transparent app icons from canonical logo
+        run: |
+          python -m pip install --disable-pip-version-check Pillow
+          python .github/scripts/prepare_pwa_assets.py web
+
+      - name: Verify application tests before deployment
+        working-directory: web
+        run: npm run check
+
+      - name: Configure GitHub Pages
+        uses: actions/configure-pages@v5
+
+      - name: Upload website artifact
+        uses: actions/upload-pages-artifact@v3
+        with:
+          path: web/
+
+      - name: Deploy to GitHub Pages
+        id: deployment
+        uses: actions/deploy-pages@v4
