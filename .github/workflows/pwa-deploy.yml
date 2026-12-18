@@ -52,6 +52,9 @@ jobs:
           test -s web/report.js
           test -s web/tests/report-pagination.test.js
 
+      - name: Add matte monochrome and pastel palettes
+        run: python .github/scripts/apply_pwa_palettes.py web
+
       - name: Generate tightly framed transparent app icons
         run: |
           python -m pip install --disable-pip-version-check Pillow
