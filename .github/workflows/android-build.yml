@@ -499,6 +499,42 @@ jobs:
           echo "ready=true" >> "$GITHUB_OUTPUT"
           echo "Permanent release signing is configured for this workflow run."
 
+      - name: Package clean source snapshot for cross-platform parity work
+        shell: bash
+        env:
+          PROJECT_DIR: ${{ steps.locate.outputs.project_dir }}
+        run: |
+          set -euo pipefail
+          python3 - <<'PY'
+          import os
+          import zipfile
+          from pathlib import Path
+
+          root = Path(os.environ["PROJECT_DIR"]).resolve()
+          output = Path("ghaam-source-snapshot.zip")
+          excluded_parts = {"build", ".gradle", ".idea", ".git"}
+          excluded_names = {"keystore.properties", "local.properties"}
+          with zipfile.ZipFile(output, "w", zipfile.ZIP_DEFLATED) as archive:
+              for path in sorted(root.rglob("*")):
+                  if not path.is_file():
+                      continue
+                  relative = path.relative_to(root)
+                  if any(part in excluded_parts for part in relative.parts):
+                      continue
+                  if path.name in excluded_names:
+                      continue
+                  archive.write(path, Path("Ghaam") / relative)
+          print(f"Packaged clean Ghaam source snapshot: {output.stat().st_size} bytes")
+          PY
+
+      - name: Upload clean Ghaam source snapshot
+        uses: actions/upload-artifact@v4
+        with:
+          name: ghaam-source-snapshot
+          path: ghaam-source-snapshot.zip
+          if-no-files-found: error
+          retention-days: 3
+
       - name: Build signed release APK and AAB
         if: steps.signing.outputs.ready == 'true'
         working-directory: ${{ steps.locate.outputs.project_dir }}
