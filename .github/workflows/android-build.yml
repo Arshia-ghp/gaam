@@ -433,6 +433,23 @@ jobs:
         run: |
           set -euo pipefail
           python3 .github/scripts/apply_offline_license.py "$PROJECT_DIR"
+      - name: Upload patched Android source snapshot for parity audit
+        shell: bash
+        env:
+          PROJECT_DIR: ${{ steps.locate.outputs.project_dir }}
+        run: |
+          set -euo pipefail
+          mkdir -p "$RUNNER_TEMP/ghaam-source-snapshot"
+          cd "$PROJECT_DIR"
+          zip -qr "$RUNNER_TEMP/ghaam-source-snapshot/Ghaam-Patched-Source.zip" .
+      - name: Store patched Android source snapshot
+        uses: actions/upload-artifact@v4
+        with:
+          name: ghaam-patched-source
+          path: ${{ runner.temp }}/ghaam-source-snapshot/Ghaam-Patched-Source.zip
+          if-no-files-found: error
+          retention-days: 7
+
       - name: Prepare permanent release signing
         id: signing
         shell: bash
