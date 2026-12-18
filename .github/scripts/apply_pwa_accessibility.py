@@ -59,6 +59,27 @@ for name in font_files:
         raise SystemExit(f"Missing or invalid bundled font asset: {src}")
     shutil.copy2(src, font_destination / name)
 
+# Apply the same Vazirmatn typeface to generated report images, not only the page UI.
+report_file = web / "report.js"
+report = report_file.read_text(encoding="utf-8")
+old_report_font = "const FONT = 'Tahoma, Arial, system-ui, sans-serif';"
+new_report_font = "const FONT = '\\"Vazirmatn\\", Tahoma, Arial, system-ui, sans-serif';"
+if old_report_font in report:
+    report = report.replace(old_report_font, new_report_font, 1)
+elif new_report_font not in report:
+    raise SystemExit("Could not locate report canvas font declaration")
+font_load = """  if (document.fonts?.load) {
+    await document.fonts.load('400 24px Vazirmatn');
+    await document.fonts.load('700 35px Vazirmatn');
+  }
+"""
+if "document.fonts.load('400 24px Vazirmatn')" not in report:
+    render_anchor = "  const colors = resolveReportColors(palette, dark);"
+    if render_anchor not in report:
+        raise SystemExit("Could not locate report rendering initialization")
+    report = report.replace(render_anchor, font_load + render_anchor, 1)
+report_file.write_text(report, encoding="utf-8")
+
 css = css_file.read_text(encoding="utf-8")
 font_faces = """@font-face {
   font-family: "Vazirmatn";
@@ -129,6 +150,7 @@ import { readFile } from 'node:fs/promises';
 const app = await readFile(new URL('../app.js', import.meta.url), 'utf8');
 const css = await readFile(new URL('../styles.css', import.meta.url), 'utf8');
 const sw = await readFile(new URL('../sw.js', import.meta.url), 'utf8');
+const report = await readFile(new URL('../report.js', import.meta.url), 'utf8');
 
 function luminance(hex) {
   const channels = hex.slice(1).match(/.{2}/g).map(part => parseInt(part, 16) / 255);
@@ -153,6 +175,12 @@ test('all 14 light palettes avoid pure white surfaces and preserve 4.5:1 text co
       assert.ok(contrast(muted, item) >= 4.5, id + ' secondary text contrast is below 4.5:1');
     }
   }
+});
+
+test('report images use and preload the bundled Vazirmatn font', () => {
+  assert.ok(report.includes('Vazirmatn", Tahoma, Arial, system-ui, sans-serif'));
+  assert.ok(report.includes("document.fonts.load('400 24px Vazirmatn')"));
+  assert.ok(report.includes("document.fonts.load('700 35px Vazirmatn')"));
 });
 
 test('Vazirmatn is bundled locally with regular and bold weights', () => {
