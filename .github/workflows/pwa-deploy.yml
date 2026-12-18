@@ -1,4 +1,4 @@
-name: Deploy Ghaam PWA
+name: Deploy Gaam PWA
 
 on:
   workflow_dispatch:
@@ -9,7 +9,7 @@ permissions:
   id-token: write
 
 concurrency:
-  group: ghaam-pwa-pages
+  group: gaam-pwa-pages
   cancel-in-progress: true
 
 jobs:
@@ -31,10 +31,10 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          test -s Ghaam-PWA-source.zip
-          unzip -t Ghaam-PWA-source.zip
+          test -s Gaam-PWA-source.zip
+          unzip -t Gaam-PWA-source.zip
           rm -rf web
-          unzip -oq Ghaam-PWA-source.zip
+          unzip -oq Gaam-PWA-source.zip
           test -f web/index.html
           test -f web/sw.js
           test -f web/manifest.webmanifest

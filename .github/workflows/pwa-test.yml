@@ -1,17 +1,17 @@
-name: Ghaam PWA CI
+name: Gaam PWA CI
 
 on:
   workflow_dispatch:
   push:
     branches: [main]
     paths:
-      - "Ghaam-PWA-source.zip"
+      - "Gaam-PWA-source.zip"
       - "assets/ghaam-logo.webp"
       - ".github/workflows/pwa-test.yml"
       - ".github/scripts/prepare_pwa_assets.py"
   pull_request:
     paths:
-      - "Ghaam-PWA-source.zip"
+      - "Gaam-PWA-source.zip"
       - "assets/ghaam-logo.webp"
       - ".github/workflows/pwa-test.yml"
       - ".github/scripts/prepare_pwa_assets.py"
@@ -20,12 +20,12 @@ permissions:
   contents: read
 
 concurrency:
-  group: ghaam-pwa-ci-${{ github.ref }}
+  group: gaam-pwa-ci-${{ github.ref }}
   cancel-in-progress: true
 
 jobs:
   test:
-    name: Test Ghaam PWA
+    name: Test Gaam PWA
     runs-on: ubuntu-latest
     timeout-minutes: 20
     steps:
@@ -41,10 +41,10 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          test -s Ghaam-PWA-source.zip
-          unzip -t Ghaam-PWA-source.zip
+          test -s Gaam-PWA-source.zip
+          unzip -t Gaam-PWA-source.zip
           rm -rf web
-          unzip -oq Ghaam-PWA-source.zip
+          unzip -oq Gaam-PWA-source.zip
           test -f web/index.html
           test -f web/app.js
           test -f web/license.js
@@ -94,9 +94,16 @@ jobs:
           print("PWA manifest, service worker, transparent icons and Apple touch icon verified.")
           PY
 
+      - name: Remove browser-test tooling from deployable site
+        shell: bash
+        run: |
+          set -euo pipefail
+          rm -rf web/node_modules web/test-results web/playwright-report
+          test ! -e web/node_modules
+
       - name: Upload tested PWA bundle
         uses: actions/upload-artifact@v4
         with:
-          name: ghaam-pwa-tested-web
+          name: gaam-pwa-tested-web
           path: web/
           retention-days: 14
