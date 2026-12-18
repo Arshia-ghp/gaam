@@ -99,7 +99,7 @@ object GhaamPalettes {
         GhaamPalette(
             "emerald", "سبز دریایی",
             color("#112521"), color("#193C35"), color("#28564B"), color("#63A28F"), color("#D0B77C"), color("#F0F6F2"), color("#B8CEC5"),
-            color("#E9EFE8"), color("#F3F6EF"), color("#DBE6DD"), color("#39705E"), color("#927443"), color("#28382F"), color("#616F64"),
+            color("#E9EFE8"), color("#F3F6EF"), color("#DBE6DD"), color("#39705E"), color("#927443"), color("#28382F"), color("#4F5D52"),
             listOf(color("#112521"), color("#63A28F"), color("#D0B77C"), color("#DBE6DD"))
         ),
         GhaamPalette(
@@ -111,7 +111,7 @@ object GhaamPalettes {
         GhaamPalette(
             "gold", "سبز و طلایی",
             color("#05241F"), color("#0B5345"), color("#164F42"), color("#0B5345"), color("#DFB15B"), color("#F4F8F5"), color("#B9D2C7"),
-            color("#E9EDE1"), color("#F2F4EA"), color("#DCE4D4"), color("#355F4B"), color("#96713B"), color("#29382F"), color("#626F62"),
+            color("#E9EDE1"), color("#F2F4EA"), color("#DCE4D4"), color("#355F4B"), color("#96713B"), color("#29382F"), color("#4F5D52"),
             listOf(color("#05241F"), color("#0B5345"), color("#DFB15B"), color("#DCE4D4"))
         ),
         GhaamPalette(
