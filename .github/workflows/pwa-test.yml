@@ -17,6 +17,7 @@ on:
       - "assets/ghaam-logo.webp"
       - ".github/workflows/pwa-test.yml"
       - ".github/scripts/prepare_pwa_assets.py"
+      - ".github/scripts/apply_pwa_palettes.py"
       - ".github/pwa-overrides.tar.gz.b64"
 
 permissions:
