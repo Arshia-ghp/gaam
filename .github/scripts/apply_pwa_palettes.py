@@ -1,0 +1,131 @@
+#!/usr/bin/env python3
+"""Add matte monochrome and modern pastel palettes to the Gaam PWA."""
+from pathlib import Path
+import re
+import sys
+
+web = Path(sys.argv[1] if len(sys.argv) > 1 else "web")
+app_path, css_path, sw_path = web / "app.js", web / "styles.css", web / "sw.js"
+app = app_path.read_text(encoding="utf-8")
+bt = chr(96)
+
+if "id: 'monochrome'" not in app:
+    marker = "  { id: 'blue', name: 'آبی مه‌آلود', dark: ['#13232E','#1D3544','#2A4A5C','#79ADC0','#D5AD73','#F0F6F8','#B7CBD2'], light: ['#EFF5F7','#FAFCFD','#E0EBEF','#3F7182','#A77D47','#243942','#667E87'], samples: ['#13232E','#79ADC0','#D5AD73','#E0EBEF'] }\n];"
+    additions = """  { id: 'blue', name: 'آبی مه‌آلود', dark: ['#13232E','#1D3544','#2A4A5C','#79ADC0','#D5AD73','#F0F6F8','#B7CBD2'], light: ['#EFF5F7','#FAFCFD','#E0EBEF','#3F7182','#A77D47','#243942','#667E87'], samples: ['#13232E','#79ADC0','#D5AD73','#E0EBEF'] },
+  { id: 'monochrome', name: 'سیاه‌وسفید مات', dark: ['#111214','#1B1C1F','#25272B','#E5E7EB','#BFC3CA','#F5F5F4','#B7BBC2'], light: ['#F5F5F3','#FFFFFF','#E9E9E6','#363A40','#777D86','#202226','#656A72'], samples: ['#111214','#25272B','#BFC3CA','#F5F5F3'] },
+  { id: 'pastel-lilac', group: 'pastel', name: 'یاسی و نعنایی', dark: ['#211D2B','#2B2638','#383246','#D0B8F0','#A9DCCB','#F5F0FA','#C8BDCE'], light: ['#F6F1FB','#FFFCFF','#EDE5F5','#795C9F','#4B917E','#30283A','#74697F'], samples: ['#D0B8F0','#A9DCCB','#EDE5F5','#4B917E'] },
+  { id: 'pastel-peach', group: 'pastel', name: 'هلویی و رز', dark: ['#2B2023','#392A2E','#4B363B','#F0B9B2','#EDC99F','#FFF3F0','#D9C3C3'], light: ['#FFF4F1','#FFFBF9','#F4E5E1','#A65364','#A87748','#35272A','#806D70'], samples: ['#F0B9B2','#EDC99F','#F4E5E1','#A65364'] },
+  { id: 'pastel-sky', group: 'pastel', name: 'آبی آسمانی', dark: ['#19252E','#223641','#2D4756','#A7D8EA','#CDBCEB','#F0F8FB','#BBD0D7'], light: ['#F0F8FC','#FCFEFF','#E3F0F6','#397B96','#806AA9','#243640','#6A828D'], samples: ['#A7D8EA','#CDBCEB','#E3F0F6','#397B96'] },
+  { id: 'pastel-sage', group: 'pastel', name: 'مریم‌گلی و لیمویی', dark: ['#202A22','#2C3A30','#3A4B3D','#BBDDB6','#E8D59A','#F4F8EF','#C1CEBF'], light: ['#F3F7F0','#FCFDF9','#E4EDE2','#557D60','#94783B','#2D3A31','#708073'], samples: ['#BBDDB6','#E8D59A','#E4EDE2','#557D60'] }
+];"""
+    if marker not in app:
+        raise SystemExit("Could not find the known palette insertion point in app.js")
+    app = app.replace(marker, additions, 1)
+
+# Divide the nine existing themes + monochrome from four pastel themes.
+if "پالت‌های پاستیلی و مدرن" not in app:
+    pattern = re.compile(r"PALETTES\.map\(p => " + re.escape(bt) + r"(.*?)" + re.escape(bt) + r"\)\.join\(''\)")
+    match = pattern.search(app)
+    if not match:
+        raise SystemExit("Could not find the palette-option rendering expression")
+    item = match.group(1)
+    grouped = (
+        "PALETTES.filter(p => p.group !== 'pastel').map(p => " + bt + item + bt + ").join('')"
+        + " + '<div class=\"palette-group-heading\"><strong>پالت‌های پاستیلی و مدرن</strong><small>رنگ‌های ملایم با کنتراست مناسب</small></div>' + "
+        + "PALETTES.filter(p => p.group === 'pastel').map(p => " + bt + item + bt + ").join('')"
+    )
+    app = app[:match.start()] + grouped + app[match.end():]
+app_path.write_text(app, encoding="utf-8")
+
+css = css_path.read_text(encoding="utf-8")
+marker = ".palette-list { display: flex; flex-direction: column; gap: 8px; }"
+if ".palette-group-heading" not in css:
+    if marker not in css:
+        raise SystemExit("Could not find palette-list CSS rule")
+    css = css.replace(marker, marker + "\n.palette-group-heading { display: flex; flex-direction: column; gap: 3px; padding: 10px 3px 2px; margin-top: 5px; }\n.palette-group-heading strong { font-size: 12px; }\n.palette-group-heading small { color: var(--muted); font-size: 10px; }", 1)
+css_path.write_text(css, encoding="utf-8")
+
+sw = sw_path.read_text(encoding="utf-8")
+if "gaam-pwa-shell-v4" in sw:
+    sw = sw.replace("gaam-pwa-shell-v4", "gaam-pwa-shell-v5", 1)
+elif "gaam-pwa-shell-v5" not in sw:
+    raise SystemExit("Unexpected service worker cache version")
+sw_path.write_text(sw, encoding="utf-8")
+
+readme_path = web / "README-FA.md"
+if readme_path.exists():
+    readme = readme_path.read_text(encoding="utf-8")
+    readme = readme.replace("- ۹ پالت رنگی و حالت روشن/تاریک مطابق رنگ‌های نسخهٔ اندروید.", "- ۱۴ پالت رنگی شامل سیاه‌وسفید مات و چهار پالت پاستیلی مدرن، به‌همراه حالت روشن/تاریک؛ انتخاب کاربر در همان مرورگر ذخیره می‌شود.")
+    readme_path.write_text(readme, encoding="utf-8")
+
+test_dir = web / "tests"
+test_dir.mkdir(exist_ok=True)
+(test_dir / "palette-contract.test.js").write_text("""import test from 'node:test';
+import assert from 'node:assert/strict';
+import { readFile } from 'node:fs/promises';
+
+const app = await readFile(new URL('../app.js', import.meta.url), 'utf8');
+const css = await readFile(new URL('../styles.css', import.meta.url), 'utf8');
+const ids = ['forest', 'emerald', 'coffee', 'gold', 'clay', 'sage', 'paper', 'lavender', 'blue', 'monochrome', 'pastel-lilac', 'pastel-peach', 'pastel-sky', 'pastel-sage'];
+
+test('exposes all 14 named palettes in settings', () => {
+  for (const id of ids) assert.match(app, new RegExp("id: ['\\\"]" + id + "['\\\"]"));
+  assert.match(app, /پالت‌های پاستیلی و مدرن/);
+});
+
+test('matte monochrome dark theme uses near-black surfaces and off-white text', () => {
+  assert.match(app, /id: 'monochrome'.*dark: \\['#111214','#1B1C1F','#25272B'/);
+  assert.match(app, /id: 'monochrome'.*'#F5F5F4','#B7BBC2'/);
+});
+
+test('pastel themes provide both dark and light variants', () => {
+  for (const id of ids.filter(value => value.startsWith('pastel-'))) {
+    const start = app.indexOf("id: '" + id + "'");
+    const end = app.indexOf(' },', start);
+    const block = app.slice(start, end);
+    assert.match(block, /dark: \\[/);
+    assert.match(block, /light: \\[/);
+  }
+});
+
+test('palette group heading has dedicated styling', () => {
+  assert.match(css, /\\.palette-group-heading/);
+});
+
+test('service worker shell cache is versioned for client refresh', async () => {
+  const sw = await readFile(new URL('../sw.js', import.meta.url), 'utf8');
+  assert.match(sw, /gaam-pwa-shell-v5/);
+});
+""", encoding="utf-8")
+
+# Extend real-browser smoke tests to exercise every palette in both modes.
+browser_test = test_dir / "browser-smoke.mjs"
+if browser_test.exists():
+    smoke = browser_test.read_text(encoding="utf-8")
+    marker = "  assert.ok(logoOccupancy >= 0.65, " + bt + "logo should fill its icon area; got " + "$" + "{logoOccupancy}" + bt + ");"
+    if "const paletteIds =" not in smoke:
+        if marker not in smoke:
+            raise SystemExit("Could not find browser logo smoke-test insertion point")
+        addition = marker + """
+
+  const paletteIds = ['forest', 'emerald', 'coffee', 'gold', 'clay', 'sage', 'paper', 'lavender', 'blue', 'monochrome', 'pastel-lilac', 'pastel-peach', 'pastel-sky', 'pastel-sage'];
+  await page.locator('[data-action="settings"]').click();
+  assert.equal(await page.locator('[data-palette]').count(), paletteIds.length, 'all 14 palettes should be visible');
+  for (const mode of ['dark', 'light']) {
+    await page.locator('[data-theme-mode="' + mode + '"]').click();
+    for (const id of paletteIds) {
+      await page.locator('[data-palette="' + id + '"]').click();
+      const values = await page.evaluate(() => ['--bg','--surface','--card','--primary','--accent','--text','--muted'].map(name => getComputedStyle(document.documentElement).getPropertyValue(name).trim()));
+      assert.ok(values.every(value => value && CSS.supports('color', value)), 'palette ' + id + ' (' + mode + ') must provide valid CSS colors');
+    }
+  }
+  await page.locator('[data-theme-mode="dark"]').click();
+  await page.locator('[data-palette="monochrome"]').click();
+  assert.equal(await page.evaluate(() => getComputedStyle(document.documentElement).getPropertyValue('--bg').trim()), '#111214');
+  assert.equal(await page.evaluate(() => JSON.parse(localStorage.getItem('ghaam_preferences')).palette), 'monochrome');
+  await page.locator('[data-action="back"]').click();
+"""
+        smoke = smoke.replace(marker, addition, 1)
+        browser_test.write_text(smoke, encoding="utf-8")
+
+print("Added matte monochrome and four pastel palettes; updated PWA cache and tests.")
