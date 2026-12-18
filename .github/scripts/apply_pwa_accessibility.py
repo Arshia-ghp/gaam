@@ -115,6 +115,12 @@ if "./assets/fonts/vazirmatn-regular.ttf" not in sw:
     sw = sw.replace(anchor, anchor + "\n" + "\n".join(font_entries), 1)
 sw_file.write_text(sw, encoding="utf-8")
 
+# The palette step creates its own contract test before the cache gets a final version.
+palette_contract = tests_dir / "palette-contract.test.js"
+if palette_contract.exists():
+    contract_text = palette_contract.read_text(encoding="utf-8").replace("gaam-pwa-shell-v5", "gaam-pwa-shell-v6")
+    palette_contract.write_text(contract_text, encoding="utf-8")
+
 # Automated checks for eye-comfort surfaces, WCAG contrast and offline font availability.
 (tests_dir / "accessibility-font.test.js").write_text("""import test from 'node:test';
 import assert from 'node:assert/strict';
@@ -151,11 +157,11 @@ test('all 14 light palettes avoid pure white surfaces and preserve 4.5:1 text co
 
 test('Vazirmatn is bundled locally with regular and bold weights', () => {
   assert.match(css, /font-family:\\s*["']Vazirmatn["']/);
-  assert.match(css, /vazirmatn-regular\\.ttf/);
-  assert.match(css, /vazirmatn-bold\\.ttf/);
-  assert.match(sw, /gaam-pwa-shell-v6/);
+  assert.ok(css.includes('vazirmatn-regular.ttf'));
+  assert.ok(css.includes('vazirmatn-bold.ttf'));
+  assert.ok(sw.includes('gaam-pwa-shell-v6'));
   for (const name of ['regular','medium','semibold','bold']) {
-    assert.match(sw, new RegExp('vazirmatn-' + name + '\\\\\\\\.ttf'));
+    assert.ok(sw.includes('vazirmatn-' + name + '.ttf'));
   }
 });
 """, encoding="utf-8")
