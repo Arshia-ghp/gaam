@@ -63,7 +63,7 @@ for name in font_files:
 report_file = web / "report.js"
 report = report_file.read_text(encoding="utf-8")
 old_report_font = "const FONT = 'Tahoma, Arial, system-ui, sans-serif';"
-new_report_font = "const FONT = '\\"Vazirmatn\\", Tahoma, Arial, system-ui, sans-serif';"
+new_report_font = """const FONT = '"Vazirmatn", Tahoma, Arial, system-ui, sans-serif';"""
 if old_report_font in report:
     report = report.replace(old_report_font, new_report_font, 1)
 elif new_report_font not in report:
