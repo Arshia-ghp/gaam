@@ -11,6 +11,7 @@ on:
       - ".github/scripts/prepare_pwa_assets.py"
       - ".github/scripts/apply_pwa_palettes.py"
       - ".github/scripts/apply_pwa_accessibility.py"
+      - ".github/scripts/apply_report_edit_window.py.gz.b64"
       - "assets/fonts/**"
       - ".github/pwa-overrides.tar.gz.b64"
   pull_request:
@@ -76,6 +77,13 @@ jobs:
         run: |
           python -m pip install --disable-pip-version-check Pillow
           python .github/scripts/prepare_pwa_assets.py web
+
+      - name: Apply five-day report editing window
+        shell: bash
+        run: |
+          set -euo pipefail
+          base64 -d .github/scripts/apply_report_edit_window.py.gz.b64 | gzip -dc > "$RUNNER_TEMP/apply_report_edit_window.py"
+          python3 "$RUNNER_TEMP/apply_report_edit_window.py" pwa web
 
       - name: Run unit and static checks
         working-directory: web
