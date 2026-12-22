@@ -110,8 +110,8 @@ class ReportEditPolicyTest {
     if not gradle_path.is_file():
         raise SystemExit(f"Android Gradle file is missing: {gradle_path}")
     gradle = gradle_path.read_text(encoding="utf-8")
-    code_match = re.search(r"(?m)^(\\s*versionCode\\s*=\\s*)(\\d+)(\\s*)$", gradle)
-    name_match = re.search(r'(?m)^(\\s*versionName\\s*=\\s*")([^"]+)(".*)
+    code_match = re.search(r"(?m)^(\s*versionCode\s*=\s*)(\d+)(\s*)$", gradle)
+    name_match = re.search(r'(?m)^(\s*versionName\s*=\s*")([^"]+)(".*)
 
 
 def apply_pwa(web: Path) -> None:
@@ -226,9 +226,9 @@ test('selection cutoff remains correct across month and year boundaries', () => 
 
 test('calendar UI uses the edit cutoff while database cleanup uses retention cutoff', async () => {
   const app = await readFile(new URL('../app.js', import.meta.url), 'utf8');
-  assert.match(app, /cutoff:\\s*reportEditCutoff\\(today\\)/);
-  assert.match(app, /state\\.cutoff\\s*=\\s*reportEditCutoff\\(state\\.today\\)/);
-  assert.match(app, /deleteOldEntries\\(reportRetentionCutoff\\(state\\.today\\)\\)/);
+  assert.match(app, /cutoff:\s*reportEditCutoff\(today\)/);
+  assert.match(app, /state\.cutoff\s*=\s*reportEditCutoff\(state\.today\)/);
+  assert.match(app, /deleteOldEntries\(reportRetentionCutoff\(state\.today\)\)/);
 });
 
 test('invalid and fractional epoch days are never editable', () => {
@@ -300,7 +300,7 @@ if __name__ == "__main__":
     code, name = int(code_match.group(2)), name_match.group(2)
     if (code, name) == (7, "1.0.6"):
         gradle = gradle[:code_match.start(2)] + "8" + gradle[code_match.end(2):]
-        name_match = re.search(r'(?m)^(\\s*versionName\\s*=\\s*")([^"]+)(".*)
+        name_match = re.search(r'(?m)^(\s*versionName\s*=\s*")([^"]+)(".*)
 
 
 def apply_pwa(web: Path) -> None:
@@ -415,9 +415,9 @@ test('selection cutoff remains correct across month and year boundaries', () => 
 
 test('calendar UI uses the edit cutoff while database cleanup uses retention cutoff', async () => {
   const app = await readFile(new URL('../app.js', import.meta.url), 'utf8');
-  assert.match(app, /cutoff:\\s*reportEditCutoff\\(today\\)/);
-  assert.match(app, /state\\.cutoff\\s*=\\s*reportEditCutoff\\(state\\.today\\)/);
-  assert.match(app, /deleteOldEntries\\(reportRetentionCutoff\\(state\\.today\\)\\)/);
+  assert.match(app, /cutoff:\s*reportEditCutoff\(today\)/);
+  assert.match(app, /state\.cutoff\s*=\s*reportEditCutoff\(state\.today\)/);
+  assert.match(app, /deleteOldEntries\(reportRetentionCutoff\(state\.today\)\)/);
 });
 
 test('invalid and fractional epoch days are never editable', () => {
@@ -604,9 +604,9 @@ test('selection cutoff remains correct across month and year boundaries', () => 
 
 test('calendar UI uses the edit cutoff while database cleanup uses retention cutoff', async () => {
   const app = await readFile(new URL('../app.js', import.meta.url), 'utf8');
-  assert.match(app, /cutoff:\\s*reportEditCutoff\\(today\\)/);
-  assert.match(app, /state\\.cutoff\\s*=\\s*reportEditCutoff\\(state\\.today\\)/);
-  assert.match(app, /deleteOldEntries\\(reportRetentionCutoff\\(state\\.today\\)\\)/);
+  assert.match(app, /cutoff:\s*reportEditCutoff\(today\)/);
+  assert.match(app, /state\.cutoff\s*=\s*reportEditCutoff\(state\.today\)/);
+  assert.match(app, /deleteOldEntries\(reportRetentionCutoff\(state\.today\)\)/);
 });
 
 test('invalid and fractional epoch days are never editable', () => {
