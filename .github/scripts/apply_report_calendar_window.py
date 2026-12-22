@@ -1,0 +1,261 @@
+#!/usr/bin/env python3
+"""Separate the five-day selectable/editable window from 30-day local retention."""
+from __future__ import annotations
+
+import sys
+from pathlib import Path
+
+
+def replace_once(source: str, old: str, new: str, label: str) -> str:
+    count = source.count(old)
+    if count != 1:
+        raise SystemExit(f"{label}: expected exactly one anchor, found {count}")
+    return source.replace(old, new, 1)
+
+
+def apply_android(project: Path) -> None:
+    app_path = project / "app/src/main/java/ir/ghaam/app/ui/GhaamApp.kt"
+    policy_path = project / "app/src/main/java/ir/ghaam/app/util/ReportEditPolicy.kt"
+    test_path = project / "app/src/test/java/ir/ghaam/app/util/ReportEditPolicyTest.kt"
+
+    for path in (app_path, policy_path, test_path):
+        if not path.is_file():
+            raise SystemExit(f"Required Android file is missing: {path}")
+
+    app = app_path.read_text(encoding="utf-8")
+    app = replace_once(
+        app,
+        "import ir.ghaam.app.util.canEditReportDay\n",
+        "import ir.ghaam.app.util.canEditReportDay\n"
+        "import ir.ghaam.app.util.reportEditCutoff\n"
+        "import ir.ghaam.app.util.reportRetentionCutoff\n",
+        "Android policy imports",
+    )
+    app = replace_once(
+        app,
+        "    val cutoff = today - 29\n",
+        "    val cutoff = reportEditCutoff(today)\n"
+        "    val retentionCutoff = reportRetentionCutoff(today)\n",
+        "Android calendar cutoff",
+    )
+    app = replace_once(
+        app,
+        "            dao.deleteOldStudies(cutoff)\n",
+        "            dao.deleteOldStudies(retentionCutoff)\n",
+        "Android study retention",
+    )
+    app = replace_once(
+        app,
+        "            dao.deleteOldClasses(cutoff)\n",
+        "            dao.deleteOldClasses(retentionCutoff)\n",
+        "Android class retention",
+    )
+    if "val cutoff = reportEditCutoff(today)" not in app:
+        raise SystemExit("Android calendar is not using the five-day cutoff")
+    if "dao.deleteOldStudies(cutoff)" in app or "dao.deleteOldClasses(cutoff)" in app:
+        raise SystemExit("Android cleanup must use the separate 30-day retention cutoff")
+    app_path.write_text(app, encoding="utf-8")
+
+    policy_path.write_text(
+        """package ir.ghaam.app.util
+
+const val REPORT_EDIT_WINDOW_DAYS = 5L
+const val REPORT_RETENTION_DAYS = 30L
+
+/** First selectable and editable local calendar day (today minus five days). */
+fun reportEditCutoff(today: Long): Long = today - REPORT_EDIT_WINDOW_DAYS
+
+/** Old records remain stored for 30 days; this is deliberately not the UI cutoff. */
+fun reportRetentionCutoff(today: Long): Long = today - (REPORT_RETENTION_DAYS - 1L)
+
+/** Returns true for today and the five preceding local calendar days. */
+fun canEditReportDay(selectedDay: Long, today: Long): Boolean =
+    selectedDay in reportEditCutoff(today)..today
+""",
+        encoding="utf-8",
+    )
+
+    test_path.write_text(
+        """package ir.ghaam.app.util
+
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertTrue
+import org.junit.Test
+
+class ReportEditPolicyTest {
+    private val today = 20_000L
+
+    @Test fun todayIsEditable() = assertTrue(canEditReportDay(today, today))
+    @Test fun fiveDaysAgoIsEditable() = assertTrue(canEditReportDay(today - 5L, today))
+    @Test fun sixDaysAgoIsReadOnly() = assertFalse(canEditReportDay(today - 6L, today))
+    @Test fun futureDatesAreNotEditable() = assertFalse(canEditReportDay(today + 1L, today))
+
+    @Test fun calendarCutoffIsExactlyFiveDaysBeforeToday() =
+        assertEquals(today - 5L, reportEditCutoff(today))
+
+    @Test fun localDataRetentionRemainsThirtyDays() =
+        assertEquals(today - 29L, reportRetentionCutoff(today))
+
+    @Test fun editAndRetentionWindowsAreIndependent() {
+        assertTrue(reportEditCutoff(today) > reportRetentionCutoff(today))
+    }
+}
+""",
+        encoding="utf-8",
+    )
+    print("Android calendar selection is limited to 6 days; local cleanup retains 30 days.")
+
+
+def apply_pwa(web: Path) -> None:
+    app_path = web / "app.js"
+    policy_path = web / "edit-policy.js"
+    test_path = web / "tests/edit-policy.test.js"
+    sw_path = web / "sw.js"
+    palette_test = web / "tests/palette-contract.test.js"
+    accessibility_test = web / "tests/accessibility-font.test.js"
+
+    for path in (app_path, policy_path, test_path, sw_path, palette_test, accessibility_test):
+        if not path.is_file():
+            raise SystemExit(f"Required PWA file is missing: {path}")
+
+    app = app_path.read_text(encoding="utf-8")
+    app = replace_once(
+        app,
+        "import { canEditReportDay } from './edit-policy.js';",
+        "import { canEditReportDay, reportEditCutoff, reportRetentionCutoff } from './edit-policy.js';",
+        "PWA policy imports",
+    )
+    app = replace_once(
+        app,
+        "  cutoff: today - 29,",
+        "  cutoff: reportEditCutoff(today),",
+        "PWA initial calendar cutoff",
+    )
+    app = replace_once(
+        app,
+        "  state.cutoff = state.today - 29;",
+        "  state.cutoff = reportEditCutoff(state.today);",
+        "PWA refreshed calendar cutoff",
+    )
+    app = replace_once(
+        app,
+        "  await deleteOldEntries(state.cutoff);",
+        "  await deleteOldEntries(reportRetentionCutoff(state.today));",
+        "PWA data retention",
+    )
+    if "cutoff: today - 29" in app or "state.cutoff = state.today - 29" in app:
+        raise SystemExit("PWA calendar still contains the 30-day selection cutoff")
+    app_path.write_text(app, encoding="utf-8")
+
+    policy_path.write_text(
+        """export const REPORT_EDIT_WINDOW_DAYS = 5;
+export const REPORT_RETENTION_DAYS = 30;
+
+/**
+ * The calendar only permits selecting today and the five preceding local days.
+ * Epoch-day values keep the boundary correct across Jalali/Gregorian month/year changes.
+ */
+export function reportEditCutoff(todayEpochDay) {
+  const today = Number(todayEpochDay);
+  if (!Number.isSafeInteger(today)) throw new TypeError('todayEpochDay must be an integer');
+  return today - REPORT_EDIT_WINDOW_DAYS;
+}
+
+/** Keep old local records for 30 days, independently of the shorter calendar window. */
+export function reportRetentionCutoff(todayEpochDay) {
+  const today = Number(todayEpochDay);
+  if (!Number.isSafeInteger(today)) throw new TypeError('todayEpochDay must be an integer');
+  return today - (REPORT_RETENTION_DAYS - 1);
+}
+
+export function canEditReportDay(reportEpochDay, todayEpochDay) {
+  const reportDay = Number(reportEpochDay);
+  const today = Number(todayEpochDay);
+  if (!Number.isSafeInteger(reportDay) || !Number.isSafeInteger(today)) return false;
+  return reportDay >= reportEditCutoff(today) && reportDay <= today;
+}
+""",
+        encoding="utf-8",
+    )
+
+    test_path.write_text(
+        """import test from 'node:test';
+import assert from 'node:assert/strict';
+import { readFile } from 'node:fs/promises';
+import {
+  canEditReportDay,
+  reportEditCutoff,
+  reportRetentionCutoff,
+  REPORT_EDIT_WINDOW_DAYS,
+  REPORT_RETENTION_DAYS
+} from '../edit-policy.js';
+
+test('calendar selection and editing are limited to today plus five prior calendar days', () => {
+  const today = 20_000;
+  assert.equal(REPORT_EDIT_WINDOW_DAYS, 5);
+  assert.equal(reportEditCutoff(today), today - 5);
+  assert.equal(canEditReportDay(today, today), true);
+  assert.equal(canEditReportDay(today - 5, today), true);
+  assert.equal(canEditReportDay(today - 6, today), false);
+  assert.equal(canEditReportDay(today + 1, today), false);
+});
+
+test('the five-day selection window is separate from 30-day data retention', () => {
+  const today = 20_000;
+  assert.equal(REPORT_RETENTION_DAYS, 30);
+  assert.equal(reportRetentionCutoff(today), today - 29);
+  assert.ok(reportEditCutoff(today) > reportRetentionCutoff(today));
+});
+
+test('selection cutoff remains correct across month and year boundaries', () => {
+  const dayAfterBoundary = 10_000;
+  for (let offset = 0; offset <= 5; offset++) {
+    assert.equal(canEditReportDay(dayAfterBoundary - offset, dayAfterBoundary), true);
+  }
+  assert.equal(canEditReportDay(dayAfterBoundary - 6, dayAfterBoundary), false);
+});
+
+test('calendar UI uses the edit cutoff while database cleanup uses retention cutoff', async () => {
+  const app = await readFile(new URL('../app.js', import.meta.url), 'utf8');
+  assert.match(app, /cutoff:\\s*reportEditCutoff\\(today\\)/);
+  assert.match(app, /state\\.cutoff\\s*=\\s*reportEditCutoff\\(state\\.today\\)/);
+  assert.match(app, /deleteOldEntries\\(reportRetentionCutoff\\(state\\.today\\)\\)/);
+});
+
+test('invalid and fractional epoch days are never editable', () => {
+  assert.equal(canEditReportDay(Number.NaN, 20_000), false);
+  assert.equal(canEditReportDay(19_999.5, 20_000), false);
+});
+""",
+        encoding="utf-8",
+    )
+
+    sw = sw_path.read_text(encoding="utf-8")
+    sw = replace_once(sw, "gaam-pwa-shell-v8", "gaam-pwa-shell-v9", "PWA service worker cache")
+    sw_path.write_text(sw, encoding="utf-8")
+
+    for path in (palette_test, accessibility_test):
+        test_text = path.read_text(encoding="utf-8")
+        if "gaam-pwa-shell-v8" not in test_text:
+            raise SystemExit(f"Expected cache version v8 in {path}")
+        path.write_text(test_text.replace("gaam-pwa-shell-v8", "gaam-pwa-shell-v9"), encoding="utf-8")
+
+    print("PWA calendar selection is limited to 6 days; local cleanup retains 30 days; shell cache set to v9.")
+
+
+def main() -> None:
+    if len(sys.argv) != 3:
+        raise SystemExit("usage: apply_report_calendar_window.py <android|pwa> <project-directory>")
+    mode = sys.argv[1]
+    root = Path(sys.argv[2]).resolve()
+    if mode == "android":
+        apply_android(root)
+    elif mode == "pwa":
+        apply_pwa(root)
+    else:
+        raise SystemExit("mode must be android or pwa")
+
+
+if __name__ == "__main__":
+    main()
