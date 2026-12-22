@@ -40,13 +40,13 @@ def apply_android(project: Path) -> None:
     )
     app = replace_once(
         app,
-        "            dao.deleteOldStudies(cutoff)\n",
+        "        dao.deleteOldStudies(cutoff)\n",
         "            dao.deleteOldStudies(retentionCutoff)\n",
         "Android study retention",
     )
     app = replace_once(
         app,
-        "            dao.deleteOldClasses(cutoff)\n",
+        "        dao.deleteOldClasses(cutoff)\n",
         "            dao.deleteOldClasses(retentionCutoff)\n",
         "Android class retention",
     )
