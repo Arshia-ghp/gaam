@@ -2,6 +2,7 @@
 """Separate the five-day selectable/editable window from 30-day local retention."""
 from __future__ import annotations
 
+import re
 import sys
 from pathlib import Path
 
@@ -233,14 +234,22 @@ test('invalid and fractional epoch days are never editable', () => {
     )
 
     sw = sw_path.read_text(encoding="utf-8")
-    sw = replace_once(sw, "gaam-pwa-shell-v8", "gaam-pwa-shell-v9", "PWA service worker cache")
+    cache_match = re.search(r"gaam-pwa-shell-v(\\d+)", sw)
+    if cache_match is None:
+        raise SystemExit("Could not locate the PWA shell cache version")
+    next_cache = f"gaam-pwa-shell-v{int(cache_match.group(1)) + 1}"
+    sw = re.sub(r"gaam-pwa-shell-v\\d+", next_cache, sw)
     sw_path.write_text(sw, encoding="utf-8")
 
-    for path in (palette_test, accessibility_test):
-        test_text = path.read_text(encoding="utf-8")
-        if "gaam-pwa-shell-v8" not in test_text:
-            raise SystemExit(f"Expected cache version v8 in {path}")
-        path.write_text(test_text.replace("gaam-pwa-shell-v8", "gaam-pwa-shell-v9"), encoding="utf-8")
+    updated_cache_tests = 0
+    for test_file in (web / "tests").glob("*.test.js"):
+        test_text = test_file.read_text(encoding="utf-8")
+        updated, count = re.subn(r"gaam-pwa-shell-v\\d+", next_cache, test_text)
+        if count:
+            test_file.write_text(updated, encoding="utf-8")
+            updated_cache_tests += 1
+    if updated_cache_tests == 0:
+        raise SystemExit("No PWA tests were updated to the new shell cache version")
 
     smoke = browser_test.read_text(encoding="utf-8")
     calendar_anchor = "  await page.waitForSelector('.calendar-card');\n"
@@ -256,10 +265,12 @@ test('invalid and fractional epoch days are never editable', () => {
   }
 """
     if "todayCalendarEpoch" not in smoke:
-        smoke = replace_once(smoke, calendar_anchor, calendar_assertions, "PWA browser calendar smoke test")
+        if calendar_anchor not in smoke:
+            raise SystemExit("Could not find the PWA browser calendar test insertion point")
+        smoke = smoke.replace(calendar_anchor, calendar_assertions, 1)
         browser_test.write_text(smoke, encoding="utf-8")
 
-    print("PWA calendar selection is limited to 6 days; local cleanup retains 30 days; browser test verifies selectable dates; shell cache set to v9.")
+    print(f"PWA calendar selection is limited to 6 days; local cleanup retains 30 days; browser test verifies selectable dates; shell cache set to {next_cache}.")
 
 
 def main() -> None:
