@@ -110,10 +110,14 @@ class ReportEditPolicyTest {
     if not gradle_path.is_file():
         raise SystemExit(f"Android Gradle file is missing: {gradle_path}")
     gradle = gradle_path.read_text(encoding="utf-8")
-    code_match = re.search(r"(?m)^(\s*versionCode\s*=\s*)(\d+)(\s*)$", gradle)
-    name_match = re.search(r'(?m)^(\s*versionName\s*=\s*")([^"]+)(".*)
-
-
+    if "versionCode = 7" in gradle and 'versionName = "1.0.6"' in gradle:
+        gradle = replace_once(gradle, "versionCode = 7", "versionCode = 8", "Android versionCode")
+        gradle = replace_once(gradle, 'versionName = "1.0.6"', 'versionName = "1.0.7"', "Android versionName")
+    elif "versionCode = 8" not in gradle or 'versionName = "1.0.7"' not in gradle:
+        raise SystemExit("Unexpected Android release version; refusing unsafe version overwrite")
+    gradle_path.write_text(gradle, encoding="utf-8")
+    print("Android release version bumped to 1.0.7 (versionCode 8); package ID and signing are unchanged.")
+    print("Android calendar selection is limited to 6 days; local cleanup retains 30 days.")
 def apply_pwa(web: Path) -> None:
     app_path = web / "app.js"
     policy_path = web / "edit-policy.js"
