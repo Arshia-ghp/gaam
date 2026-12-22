@@ -12,6 +12,14 @@ on:
       - ".github/scripts/**"
       - "licensing/**"
       - "assets/**"
+  pull_request:
+    paths:
+      - ".github/workflows/android-build.yml"
+      - "Ghaam-source.zip"
+      - "Ghaam/**"
+      - ".github/scripts/**"
+      - "licensing/**"
+      - "assets/**"
 
 permissions:
   contents: read
@@ -441,6 +449,16 @@ jobs:
         run: |
           set -euo pipefail
           python3 .github/scripts/apply_offline_license.py "$PROJECT_DIR"
+
+      - name: Apply five-day report editing window
+        shell: bash
+        env:
+          PROJECT_DIR: ${{ steps.locate.outputs.project_dir }}
+        run: |
+          set -euo pipefail
+          base64 -d .github/scripts/apply_report_edit_window.py.gz.b64 | gzip -dc > "$RUNNER_TEMP/apply_report_edit_window.py"
+          python3 "$RUNNER_TEMP/apply_report_edit_window.py" android "$PROJECT_DIR"
+
       - name: Upload patched Android source snapshot for parity audit
         shell: bash
         env:
