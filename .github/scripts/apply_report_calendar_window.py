@@ -114,8 +114,9 @@ def apply_pwa(web: Path) -> None:
     sw_path = web / "sw.js"
     palette_test = web / "tests/palette-contract.test.js"
     accessibility_test = web / "tests/accessibility-font.test.js"
+    browser_test = web / "tests/browser-smoke.mjs"
 
-    for path in (app_path, policy_path, test_path, sw_path, palette_test, accessibility_test):
+    for path in (app_path, policy_path, test_path, sw_path, palette_test, accessibility_test, browser_test):
         if not path.is_file():
             raise SystemExit(f"Required PWA file is missing: {path}")
 
@@ -241,7 +242,24 @@ test('invalid and fractional epoch days are never editable', () => {
             raise SystemExit(f"Expected cache version v8 in {path}")
         path.write_text(test_text.replace("gaam-pwa-shell-v8", "gaam-pwa-shell-v9"), encoding="utf-8")
 
-    print("PWA calendar selection is limited to 6 days; local cleanup retains 30 days; shell cache set to v9.")
+    smoke = browser_test.read_text(encoding="utf-8")
+    calendar_anchor = "  await page.waitForSelector('.calendar-card');\n"
+    calendar_assertions = """  await page.waitForSelector('.calendar-card');
+  const todayCalendarButton = page.locator('.calendar-day.is-today');
+  assert.equal(await todayCalendarButton.count(), 1, 'calendar exposes exactly one today marker');
+  const todayCalendarEpoch = Number(await todayCalendarButton.getAttribute('data-day'));
+  const calendarButtons = page.locator('.calendar-day[data-day]');
+  for (let index = 0; index < await calendarButtons.count(); index++) {
+    const button = calendarButtons.nth(index);
+    const day = Number(await button.getAttribute('data-day'));
+    assert.equal(await button.isDisabled(), day < todayCalendarEpoch - 5 || day > todayCalendarEpoch, 'only today and the five previous dates are selectable');
+  }
+"""
+    if "todayCalendarEpoch" not in smoke:
+        smoke = replace_once(smoke, calendar_anchor, calendar_assertions, "PWA browser calendar smoke test")
+        browser_test.write_text(smoke, encoding="utf-8")
+
+    print("PWA calendar selection is limited to 6 days; local cleanup retains 30 days; browser test verifies selectable dates; shell cache set to v9.")
 
 
 def main() -> None:
