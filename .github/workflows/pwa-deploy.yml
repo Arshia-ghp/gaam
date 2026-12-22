@@ -73,9 +73,9 @@ jobs:
         run: |
           set -euo pipefail
           base64 -d .github/scripts/apply_report_edit_window.py.gz.b64 | gzip -dc > "$RUNNER_TEMP/apply_report_edit_window.py"
-          sed -i 's/"ghaam-pwa-shell-v8"/"gaam-pwa-shell-v8"/; s/ghaam-pwa-shell-v7/gaam-pwa-shell-v8/g' "$RUNNER_TEMP/apply_report_edit_window.py"
+          sed -i 's/"ghaam-pwa-shell-v8"/"gaam-pwa-shell-v8"/' "$RUNNER_TEMP/apply_report_edit_window.py"
           python3 "$RUNNER_TEMP/apply_report_edit_window.py" pwa web
-          sed -i 's/gaam-pwa-shell-v7/gaam-pwa-shell-v8/g' web/tests/accessibility-font.test.js
+          sed -i 's/gaam-pwa-shell-v7/gaam-pwa-shell-v8/g' web/tests/accessibility-font.test.js web/tests/palette-contract.test.js
 
       - name: Verify application tests before deployment
         working-directory: web
