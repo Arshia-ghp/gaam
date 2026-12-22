@@ -12,6 +12,14 @@ on:
       - ".github/scripts/**"
       - "licensing/**"
       - "assets/**"
+  pull_request:
+    paths:
+      - ".github/workflows/android-build.yml"
+      - "Ghaam-source.zip"
+      - "Ghaam/**"
+      - ".github/scripts/**"
+      - "licensing/**"
+      - "assets/**"
 
 permissions:
   contents: read
