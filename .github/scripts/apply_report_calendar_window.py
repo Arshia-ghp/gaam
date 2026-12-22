@@ -234,17 +234,17 @@ test('invalid and fractional epoch days are never editable', () => {
     )
 
     sw = sw_path.read_text(encoding="utf-8")
-    cache_match = re.search(r"gaam-pwa-shell-v(\\d+)", sw)
+    cache_match = re.search(r"gaam-pwa-shell-v(\d+)", sw)
     if cache_match is None:
         raise SystemExit("Could not locate the PWA shell cache version")
     next_cache = f"gaam-pwa-shell-v{int(cache_match.group(1)) + 1}"
-    sw = re.sub(r"gaam-pwa-shell-v\\d+", next_cache, sw)
+    sw = re.sub(r"gaam-pwa-shell-v\d+", next_cache, sw)
     sw_path.write_text(sw, encoding="utf-8")
 
     updated_cache_tests = 0
     for test_file in (web / "tests").glob("*.test.js"):
         test_text = test_file.read_text(encoding="utf-8")
-        updated, count = re.subn(r"gaam-pwa-shell-v\\d+", next_cache, test_text)
+        updated, count = re.subn(r"gaam-pwa-shell-v\d+", next_cache, test_text)
         if count:
             test_file.write_text(updated, encoding="utf-8")
             updated_cache_tests += 1
