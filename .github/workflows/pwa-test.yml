@@ -17,6 +17,7 @@ on:
   pull_request:
     paths:
       - "Ghaam-PWA-source.zip"
+      - ".github/scripts/apply_report_edit_window.py.gz.b64"
       - "assets/ghaam-logo.webp"
       - ".github/workflows/pwa-test.yml"
       - ".github/scripts/prepare_pwa_assets.py"
