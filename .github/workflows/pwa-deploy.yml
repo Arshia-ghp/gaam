@@ -82,6 +82,13 @@ jobs:
         working-directory: web
         run: npm run check
 
+      - name: Publish standalone PS5 league site
+        run: |
+          set -euo pipefail
+          mkdir -p web/ps5-league
+          cp -R ps5-league/. web/ps5-league/
+          test -s web/ps5-league/index.html
+
       - name: Configure GitHub Pages
         uses: actions/configure-pages@v5
 
