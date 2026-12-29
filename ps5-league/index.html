@@ -28,7 +28,7 @@ var STORAGE_KEY="ps5-match-night-v1";
 var app=document.getElementById("app");
 var activeTab="league";
 function recommendation(n){return n<=4?3:(n<=7?2:1);}
-function makePlayer(i,n){var c=recommendation(n);var teams=[];for(var j=0;j<c;j++)teams.push("تیم "+(j+1));return {name:"بازیکن "+(i+1),teams:teams};}
+function makePlayer(i,n){var c=recommendation(n);var teams=[];for(var j=0;j<c;j++)teams.push("تیم "+(j+1));return {name:"بازیکن "+(i+1),teams:teams,customTeams:false};}
 function freshDraft(n){var players=[];for(var i=0;i<n;i++)players.push(makePlayer(i,n));return {players:players,league:true,cup:true,leagueTwoLeg:true,cupTwoLeg:false,strategy:"random",title:"لیگ دورهمی"};}
 var db={draft:freshDraft(4),tournament:null};
 try{var stored=JSON.parse(localStorage.getItem(STORAGE_KEY)||"null");if(stored&&stored.draft&&Array.isArray(stored.draft.players)){db=stored;}}catch(e){}
@@ -226,12 +226,13 @@ document.addEventListener("change",function(e){
  var el=e.target;
  if(el.id==="playerCount"){
   var n=Number(el.value);while(db.draft.players.length<n)db.draft.players.push(makePlayer(db.draft.players.length,n));while(db.draft.players.length>n)db.draft.players.pop();
-  var total=teamTotal(db.draft.players);while(total>24){var changed=false;for(var z=db.draft.players.length-1;z>=0;z--){if(db.draft.players[z].teams.length>1){db.draft.players[z].teams.pop();total--;changed=true;break;}}if(!changed)break;}
+  var suggested=recommendation(n);db.draft.players.forEach(function(p){if(!p.customTeams){while(p.teams.length<suggested)p.teams.push("تیم "+(p.teams.length+1));while(p.teams.length>suggested)p.teams.pop();}});
+  var total=teamTotal(db.draft.players);while(total>24){var changed=false;for(var z=db.draft.players.length-1;z>=0;z--){if(db.draft.players[z].teams.length>1){db.draft.players[z].teams.pop();db.draft.players[z].customTeams=true;total--;changed=true;break;}}if(!changed)break;}
   save();render();return;
  }
  if(el.id==="competitionTitle"){db.draft.title=el.value;save();return;}
  if(el.hasAttribute("data-team-count")){
-  var pi=Number(el.getAttribute("data-team-count"));var count=Number(el.value);var other=teamTotal(db.draft.players)-db.draft.players[pi].teams.length;count=Math.min(count,24-other);
+  var pi=Number(el.getAttribute("data-team-count"));var count=Number(el.value);db.draft.players[pi].customTeams=true;var other=teamTotal(db.draft.players)-db.draft.players[pi].teams.length;count=Math.min(count,24-other);
   while(db.draft.players[pi].teams.length<count)db.draft.players[pi].teams.push("تیم "+(db.draft.players[pi].teams.length+1));
   while(db.draft.players[pi].teams.length>count)db.draft.players[pi].teams.pop();
   save();render();return;
