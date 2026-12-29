@@ -6,6 +6,7 @@ on:
     branches: [main]
     paths:
       - "Ghaam-PWA-source.zip"
+      - "ps5-league/**"
       - "assets/ghaam-logo.webp"
       - ".github/workflows/pwa-test.yml"
       - ".github/scripts/prepare_pwa_assets.py"
