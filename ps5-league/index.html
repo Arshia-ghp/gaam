@@ -1,0 +1,276 @@
+<!doctype html>
+<html lang="fa" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#10151d">
+<title>لیگ دورهمی PS5</title>
+<style>
+:root{color-scheme:dark;--bg:#0b1017;--panel:#141d28;--panel2:#1a2633;--line:#293849;--text:#edf3f7;--muted:#9aabba;--green:#b7f36b;--green2:#81c83b;--gold:#e7c56e;--red:#ff7777;--blue:#8bc9ff;--radius:18px}
+*{box-sizing:border-box}body{margin:0;background:radial-gradient(ellipse at 80% -15%,#1d3343 0,transparent 45%),var(--bg);color:var(--text);font-family:Tahoma,"Segoe UI",sans-serif;line-height:1.65}button,input,select{font:inherit}button{cursor:pointer}.shell{max-width:1180px;margin:auto;padding:22px 18px 56px}.top{display:flex;justify-content:space-between;align-items:center;gap:15px;margin-bottom:25px}.brand{display:flex;align-items:center;gap:13px}.brand-mark{width:48px;height:48px;border-radius:15px;background:linear-gradient(145deg,#d9ff9b,#83c643);display:grid;place-items:center;color:#182311;font-size:25px;font-weight:900;box-shadow:0 10px 30px #8ac54b33}.brand h1{font-size:20px;margin:0}.brand p{margin:2px 0 0;color:var(--muted);font-size:12px}.top-actions{display:flex;gap:8px;flex-wrap:wrap}.btn{border:1px solid var(--line);border-radius:12px;padding:10px 15px;background:var(--panel2);color:var(--text);font-weight:700}.btn:hover{border-color:#68819a}.btn.primary{background:var(--green);border-color:var(--green);color:#15200c}.btn.danger{color:#ffaaaa;border-color:#653f46;background:#2c1c23}.btn.small{font-size:12px;padding:7px 10px}.hero{background:linear-gradient(120deg,#1d2c39,#14202a 60%,#202c27);border:1px solid #354656;border-radius:24px;padding:23px;margin-bottom:18px;position:relative;overflow:hidden}.hero:after{content:"";position:absolute;width:260px;height:260px;border:1px solid #c9ef9a22;border-radius:50%;left:-90px;top:-150px;box-shadow:0 0 0 24px #c9ef9a08,0 0 0 52px #c9ef9a06}.eyebrow{font-size:11px;letter-spacing:1.5px;color:var(--green);font-weight:900}.hero h2{font-size:clamp(23px,4vw,36px);line-height:1.25;margin:8px 0}.hero p{margin:7px 0 0;color:#b5c3ce;max-width:700px;font-size:13px}.panel{background:var(--panel);border:1px solid var(--line);border-radius:var(--radius);padding:19px;margin-bottom:16px}.section-title{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:15px}.section-title h2,.section-title h3{margin:0;font-size:18px}.muted{color:var(--muted)}.tiny{font-size:11px;color:var(--muted)}.field{display:flex;flex-direction:column;gap:6px;min-width:0}.field label{font-size:12px;color:#c0ccd6;font-weight:700}.field input,.field select,.score-input,.round-select{background:#0d141c;border:1px solid #344657;color:var(--text);border-radius:11px;padding:11px 12px;min-width:0;width:100%;outline:none}.field input:focus,.field select:focus,.score-input:focus{border-color:var(--green);box-shadow:0 0 0 3px #b7f36b18}.setup-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:15px}.players-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:13px;margin-top:16px}.player-card{background:#101822;border:1px solid #2a3a4b;border-radius:16px;padding:15px;min-width:0}.player-head{display:flex;justify-content:space-between;align-items:center;gap:10px;margin-bottom:12px}.player-head strong{font-size:15px}.player-no{font-size:11px;color:var(--green);background:#b7f36b14;border:1px solid #b7f36b38;padding:3px 8px;border-radius:20px}.teams-fields{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:9px;margin-top:12px}.team-field{display:flex;align-items:center;gap:7px}.team-field span{font-size:11px;color:var(--muted);white-space:nowrap}.team-field input{padding:9px 10px}.count-line{display:grid;grid-template-columns:1fr 115px;gap:10px;align-items:end}.recommend{font-size:11px;color:var(--green);margin-top:5px}.option-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin-top:14px}.check-card{border:1px solid var(--line);border-radius:13px;padding:12px;background:#101822;display:flex;align-items:center;justify-content:space-between;gap:10px}.check-card label{font-size:13px;font-weight:700;cursor:pointer}.check-card input{accent-color:var(--green);width:18px;height:18px}.info{font-size:12px;color:#aab8c5;background:#0f1821;border:1px solid #293849;border-radius:12px;padding:11px 13px;margin-top:13px}.warning{color:#f5d894}.setup-footer{display:flex;justify-content:space-between;align-items:center;gap:12px;margin-top:18px;flex-wrap:wrap}.big-btn{padding:13px 22px;font-size:14px}.tabs{display:flex;gap:8px;flex-wrap:wrap;margin:18px 0}.tab{border:1px solid var(--line);background:#121b25;color:#b8c5cf;border-radius:12px;padding:10px 15px;font-weight:700}.tab.active{background:var(--green);border-color:var(--green);color:#17210f}.stats-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:11px;margin:14px 0}.stat{background:#111a24;border:1px solid var(--line);border-radius:14px;padding:13px}.stat b{display:block;font-size:23px;color:var(--green);line-height:1.3}.stat span{font-size:11px;color:var(--muted)}.toolbar{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;margin-bottom:13px}.round-select{width:auto;min-width:170px}.round-block{margin-top:15px}.round-title{font-size:14px;font-weight:900;color:var(--green);margin:0 0 10px}.matches-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}.match{border:1px solid #2a3b4c;background:#101923;border-radius:15px;padding:13px;min-width:0}.match-top{display:flex;justify-content:space-between;gap:10px;font-size:11px;color:var(--muted);margin-bottom:10px}.match-vs{display:grid;grid-template-columns:minmax(0,1fr) 44px minmax(0,1fr);align-items:center;gap:8px}.side{text-align:center;min-width:0}.side strong{display:block;font-size:13px;overflow-wrap:anywhere}.side small{display:block;color:var(--muted);font-size:10px}.score-input{font-size:20px;font-weight:900;text-align:center;padding:7px 2px;min-width:0}.vs{font-size:11px;color:var(--muted);text-align:center}.match-result{margin-top:9px;padding-top:8px;border-top:1px solid #273747;display:flex;justify-content:space-between;gap:8px;font-size:11px;color:var(--muted)}.complete{color:var(--green)}.pending{color:var(--gold)}.table-wrap{overflow-x:auto;border:1px solid var(--line);border-radius:13px}table{width:100%;border-collapse:collapse;min-width:650px;font-size:12px}th,td{text-align:center;padding:11px 9px;border-bottom:1px solid #263646;white-space:nowrap}th{background:#1b2936;color:#c5d2dc;font-weight:800}td:first-child,th:first-child{text-align:right}tbody tr:last-child td{border-bottom:0}.rank{color:var(--green);font-weight:900}.team-name-cell{font-weight:800}.player-tag{font-size:10px;color:var(--muted);display:block}.round-info{background:#111a24;border:1px solid #2b3c4c;border-radius:12px;padding:10px 12px;margin:8px 0 12px;font-size:12px;color:#b6c4ce}.bye-list{display:flex;gap:8px;flex-wrap:wrap;margin:8px 0 14px}.bye{background:#1b2b21;color:#cbf49e;border:1px solid #40613a;border-radius:20px;padding:6px 11px;font-size:11px}.agg{font-size:11px;color:var(--gold);margin-top:8px;text-align:center}.penalty{display:grid;grid-template-columns:1fr auto 1fr;gap:8px;align-items:center;margin-top:10px;padding-top:10px;border-top:1px dashed #516173}.penalty label{text-align:center;font-size:10px;color:var(--muted)}.penalty input{background:#0b121a;color:var(--text);border:1px solid #566779;border-radius:8px;width:100%;padding:7px;text-align:center}.champion{border:1px solid #b7f36b66;background:linear-gradient(120deg,#1c3023,#15251e);border-radius:17px;padding:18px;text-align:center;margin:15px 0}.champion b{font-size:22px;color:var(--green);display:block}.empty{padding:35px 20px;text-align:center;color:var(--muted);border:1px dashed #3b5062;border-radius:15px}.footer-note{text-align:center;color:#687b8b;font-size:10px;margin:25px auto 0}.hidden{display:none!important}.pill{display:inline-flex;align-items:center;gap:5px;border:1px solid #526273;border-radius:20px;padding:4px 9px;font-size:10px;color:#bfccd5}.subtabs{display:flex;gap:8px;flex-wrap:wrap}.player-table-title{margin:20px 0 9px;font-size:14px}.score-help{font-size:10px;color:var(--muted);margin-top:8px}
+@media(max-width:720px){.shell{padding:13px 11px 38px}.top{align-items:flex-start}.top-actions .btn{padding:8px 10px;font-size:11px}.brand h1{font-size:17px}.hero{padding:18px}.panel{padding:14px}.players-grid{grid-template-columns:1fr}.setup-grid,.option-grid{grid-template-columns:1fr}.matches-grid{grid-template-columns:1fr}.stats-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.teams-fields{grid-template-columns:1fr 1fr}.count-line{grid-template-columns:1fr 110px}.match-vs{grid-template-columns:minmax(0,1fr) 48px minmax(0,1fr)}}
+@media(max-width:380px){.teams-fields{grid-template-columns:1fr}.top-actions{max-width:110px}.brand-mark{width:42px;height:42px}.setup-footer .btn{width:100%}}
+</style>
+</head>
+<body>
+<div class="shell">
+<header class="top">
+ <div class="brand"><div class="brand-mark">⚽</div><div><h1>لیگ دورهمی PS5</h1><p>برنامه‌ریز مسابقات، لیگ و جام حذفی</p></div></div>
+ <div class="top-actions"><button class="btn small" id="backupBtn">پشتیبان‌گیری</button><button class="btn small" id="restoreBtn">بازیابی</button><input id="restoreFile" type="file" accept="application/json" class="hidden"></div>
+</header>
+<div id="app"></div>
+<div class="footer-note">PS5 MATCH NIGHT · اطلاعات به‌صورت خودکار روی همین دستگاه ذخیره می‌شود.</div>
+</div>
+<script>
+(function(){
+"use strict";
+var STORAGE_KEY="ps5-match-night-v1";
+var app=document.getElementById("app");
+var activeTab="league";
+function recommendation(n){return n<=4?3:(n<=7?2:1);}
+function makePlayer(i,n){var c=recommendation(n);var teams=[];for(var j=0;j<c;j++)teams.push("تیم "+(j+1));return {name:"بازیکن "+(i+1),teams:teams};}
+function freshDraft(n){var players=[];for(var i=0;i<n;i++)players.push(makePlayer(i,n));return {players:players,league:true,cup:true,leagueTwoLeg:true,cupTwoLeg:false,strategy:"random",title:"لیگ دورهمی"};}
+var db={draft:freshDraft(4),tournament:null};
+try{var stored=JSON.parse(localStorage.getItem(STORAGE_KEY)||"null");if(stored&&stored.draft&&Array.isArray(stored.draft.players)){db=stored;}}catch(e){}
+function save(){try{localStorage.setItem(STORAGE_KEY,JSON.stringify(db));}catch(e){alert("ذخیره‌سازی مرورگر ناموفق بود. لطفاً فضای خالی دستگاه را بررسی کنید.");}}
+function esc(v){return String(v==null?"":v).replace(/[&<>"']/g,function(c){return {"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c];});}
+function uid(){return "m"+Date.now().toString(36)+Math.random().toString(36).slice(2,7);}
+function shuffle(a){var b=a.slice();for(var i=b.length-1;i>0;i--){var j=Math.floor(Math.random()*(i+1));var t=b[i];b[i]=b[j];b[j]=t;}return b;}
+function teamTotal(players){return players.reduce(function(s,p){return s+p.teams.length;},0);}
+function normalizedPlayers(){return db.draft.players.map(function(p,i){return {name:(p.name||"").trim()||("بازیکن "+(i+1)),teams:p.teams.map(function(t,j){return (t||"").trim()||("تیم "+(j+1));}});});}
+function setupHtml(){
+ var p=db.draft.players;var total=teamTotal(p);var h='';
+ h+='<section class="hero"><div class="eyebrow">YOUR NIGHT · YOUR RULES</div><h2>شبِ رقابت شروع می‌شود.</h2><p>بازیکن‌ها و تیم‌ها را وارد کنید؛ برنامهٔ مسابقات، قرعه‌کشی، نتایج و جدول رده‌بندی به‌صورت خودکار ساخته می‌شود.</p></section>';
+ h+='<section class="panel"><div class="section-title"><h2>۱. ترکیب بازیکنان</h2><span class="pill">'+p.length+' بازیکن · '+total+' تیم</span></div>';
+ h+='<div class="setup-grid"><div class="field"><label>تعداد بازیکنان</label><select id="playerCount" class="round-select">';
+ for(var n=2;n<=9;n++)h+='<option value="'+n+'" '+(n===p.length?'selected':'')+'>'+n+' نفر</option>';
+ h+='</select><span class="tiny">از ۲ تا ۹ بازیکن</span></div><div class="field"><label>نام رقابت</label><input id="competitionTitle" value="'+esc(db.draft.title)+'" maxlength="40" placeholder="مثلاً لیگ خانوادگی"></div></div>';
+ h+='<div class="info">تعداد تیم پیشنهادی با تعداد بازیکنان تنظیم می‌شود: ۲ تا ۴ نفر ← ۳ تیم، ۵ تا ۷ نفر ← ۲ تیم، ۸ تا ۹ نفر ← ۱ تیم برای هر نفر. تعداد هر بازیکن قابل تغییر است؛ سقف کل این نسخه ۲۴ تیم است تا برنامهٔ مسابقات بیش از حد سنگین نشود.</div>';
+ h+='<div class="players-grid">';
+ p.forEach(function(player,i){
+  var other=total-player.teams.length;var max=Math.max(1,Math.min(8,24-other));var suggest=recommendation(p.length);
+  h+='<article class="player-card"><div class="player-head"><strong>'+esc(player.name||("بازیکن "+(i+1)))+'</strong><span class="player-no">بازیکن '+(i+1)+'</span></div>';
+  h+='<div class="field"><label>نام بازیکن</label><input data-player-name="'+i+'" maxlength="24" value="'+esc(player.name)+'" placeholder="نام بازیکن"></div>';
+  h+='<div class="count-line" style="margin-top:11px"><div><div class="field"><label>تعداد تیم‌های این بازیکن</label><div class="recommend">پیشنهاد سیستم: '+suggest+' تیم</div></div></div><div class="field"><select data-team-count="'+i+'">';
+  for(var c=1;c<=max;c++)h+='<option value="'+c+'" '+(player.teams.length===c?'selected':'')+'>'+c+' تیم</option>';
+  h+='</select></div></div><div class="teams-fields">';
+  player.teams.forEach(function(team,j){h+='<div class="team-field"><span>تیم '+(j+1)+'</span><input data-team-name="'+i+'" data-team-index="'+j+'" maxlength="30" value="'+esc(team)+'" placeholder="نام تیم"></div>';});
+  h+='</div></article>';
+ });
+ h+='</div></section>';
+ h+='<section class="panel"><div class="section-title"><h2>۲. نوع مسابقات</h2><span class="tiny">هر دو رقابت می‌توانند هم‌زمان فعال باشند</span></div><div class="option-grid">';
+ h+='<div class="check-card"><label for="enableLeague">لیگ دوره‌ای</label><input id="enableLeague" type="checkbox" '+(db.draft.league?'checked':'')+'></div>';
+ h+='<div class="check-card"><label for="enableCup">جام حذفی</label><input id="enableCup" type="checkbox" '+(db.draft.cup?'checked':'')+'></div>';
+ h+='<div class="check-card"><label for="leagueTwoLeg">لیگ رفت و برگشت</label><input id="leagueTwoLeg" type="checkbox" '+(db.draft.leagueTwoLeg?'checked':'')+'></div>';
+ h+='<div class="check-card"><label for="cupTwoLeg">حذفی رفت و برگشت</label><input id="cupTwoLeg" type="checkbox" '+(db.draft.cupTwoLeg?'checked':'')+'></div>';
+ h+='</div><div class="setup-grid" style="margin-top:13px"><div class="field"><label>روش چینش مسابقات لیگ</label><select id="strategy"><option value="random" '+(db.draft.strategy==="random"?'selected':'')+'>قرعه‌کشی تصادفی</option><option value="balanced" '+(db.draft.strategy==="balanced"?'selected':'')+'>چینش منظم و متعادل</option></select></div><div class="field"><label>توضیح رفت و برگشت</label><div class="info" style="margin:0">در برگشت، میزبان و میهمان عوض می‌شوند. در حذفی، صعود با مجموع گل‌های دو بازی است؛ قانون گل زده در خانهٔ حریف اعمال نمی‌شود.</div></div></div>';
+ var matchCount=0;for(var x=0;x<p.length;x++)for(var y=x+1;y<p.length;y++)matchCount+=p[x].teams.length*p[y].teams.length;
+ h+='<div class="info">برآورد مسابقات لیگ: <b>'+matchCount*(db.draft.leagueTwoLeg?2:1)+'</b> بازی. در لیگ، تیم‌های متعلق به یک بازیکن با یکدیگر مسابقه نمی‌دهند.</div>';
+ h+='<div class="setup-footer"><span class="tiny">پس از ساخت، نتایج روی همین دستگاه ذخیره می‌شوند.</span><button class="btn primary big-btn" data-action="generate">ساخت مسابقات و قرعه‌کشی ←</button></div></section>';
+ return h;
+}
+function makeTeams(players){var out=[];players.forEach(function(p,pi){p.teams.forEach(function(t,ti){out.push({id:"p"+pi+"t"+ti,name:t,owner:p.name,ownerIndex:pi});});});return out;}
+function teamById(tid){var t=db.tournament.teams.find(function(x){return x.id===tid;});return t||{id:tid,name:"تیم حذف‌شده",owner:"—"};}
+function scheduleRounds(fixtures){
+ var rounds=[];fixtures.forEach(function(m){var idx=0;while(idx<rounds.length&&rounds[idx].some(function(x){return x.home===m.home||x.away===m.home||x.home===m.away||x.away===m.away;}))idx++;if(!rounds[idx])rounds[idx]=[];rounds[idx].push(m);});return rounds;
+}
+function createLeague(players,teams,draft){
+ var fixtures=[];var seq=0;
+ for(var i=0;i<players.length;i++)for(var j=i+1;j<players.length;j++){
+  var a=teams.filter(function(t){return t.ownerIndex===i;});var b=teams.filter(function(t){return t.ownerIndex===j;});
+  a.forEach(function(ta){b.forEach(function(tb){var home=Math.random()<.5?ta.id:tb.id;var away=home===ta.id?tb.id:ta.id;fixtures.push({id:"lg"+(++seq),home:home,away:away,scoreHome:null,scoreAway:null,leg:1});});});
+ }
+ if(draft.strategy==="random")fixtures=shuffle(fixtures);
+ var first=scheduleRounds(fixtures);var rounds=[];
+ first.forEach(function(ms,i){rounds.push({id:"leg1r"+i,title:(draft.leagueTwoLeg?"رفت":"هفته")+" · "+(i+1),matches:ms});});
+ if(draft.leagueTwoLeg){
+  var back=fixtures.map(function(m){return {id:m.id+"b",home:m.away,away:m.home,scoreHome:null,scoreAway:null,leg:2};});
+  if(draft.strategy==="random")back=shuffle(back);
+  scheduleRounds(back).forEach(function(ms,i){rounds.push({id:"leg2r"+i,title:"برگشت · "+(i+1),matches:ms});});
+ }
+ return rounds;
+}
+function stageTitle(count,hasBye){
+ if(hasBye)return "مرحله مقدماتی";
+ if(count<=2)return "فینال";
+ if(count===4)return "نیمه‌نهایی";
+ if(count===8)return "یک‌چهارم نهایی";
+ if(count===16)return "یک‌هشتم نهایی";
+ if(count===32)return "یک‌شانزدهم نهایی";
+ return "مرحله "+count+" تیمی";
+}
+function makeCupMatch(a,b,twoLeg){var legs=[{home:a.id,away:b.id,homeGoals:null,awayGoals:null}];if(twoLeg)legs.push({home:b.id,away:a.id,homeGoals:null,awayGoals:null});return {id:uid(),a:a.id,b:b.id,legs:legs,penA:null,penB:null};}
+function createCup(teams,twoLeg){
+ var draw=shuffle(teams);var size=Math.pow(2,Math.ceil(Math.log2(draw.length)));var byeCount=size-draw.length;var byes=draw.slice(0,byeCount);var remaining=draw.slice(byeCount);var matches=[];
+ for(var i=0;i<remaining.length;i+=2)matches.push(makeCupMatch(remaining[i],remaining[i+1],twoLeg));
+ return {twoLeg:twoLeg,rounds:[{id:"cup1",entrants:draw.length,title:stageTitle(draw.length,byeCount>0),byes:byes.map(function(t){return t.id;}),matches:matches}],champion:null};
+}
+function cupWinner(match){
+ var totals={};totals[match.a]=0;totals[match.b]=0;
+ for(var i=0;i<match.legs.length;i++){var l=match.legs[i];if(!Number.isInteger(l.homeGoals)||!Number.isInteger(l.awayGoals))return null;totals[l.home]+=l.homeGoals;totals[l.away]+=l.awayGoals;}
+ if(totals[match.a]>totals[match.b])return match.a;
+ if(totals[match.b]>totals[match.a])return match.b;
+ if(Number.isInteger(match.penA)&&Number.isInteger(match.penB)&&match.penA!==match.penB)return match.penA>match.penB?match.a:match.b;
+ return null;
+}
+function cupAggregate(match){var t={};t[match.a]=0;t[match.b]=0;match.legs.forEach(function(l){if(Number.isInteger(l.homeGoals))t[l.home]+=l.homeGoals;if(Number.isInteger(l.awayGoals))t[l.away]+=l.awayGoals;});return t;}
+function cupNeedsPens(m){var all=m.legs.every(function(l){return Number.isInteger(l.homeGoals)&&Number.isInteger(l.awayGoals);});if(!all)return false;var a=cupAggregate(m);return a[m.a]===a[m.b];}
+function advanceCup(){
+ var cup=db.tournament.cup;if(!cup)return;
+ while(cup.rounds.length){
+  var current=cup.rounds[cup.rounds.length-1];
+  if(!current.matches.every(function(m){return cupWinner(m)!==null;}))break;
+  var entrants=current.byes.slice();
+  current.matches.forEach(function(m){entrants.push(cupWinner(m));});
+  if(entrants.length===1){cup.champion=entrants[0];break;}
+  var draw=shuffle(entrants.map(teamById));var matches=[];
+  for(var i=0;i<draw.length;i+=2)matches.push(makeCupMatch(draw[i],draw[i+1],cup.twoLeg));
+  var number=entrants.length;cup.rounds.push({id:"cup"+(cup.rounds.length+1),entrants:number,title:stageTitle(number,false),byes:[],matches:matches});
+ }
+}
+function createTournament(){
+ var draft=db.draft;var players=normalizedPlayers();
+ if(!draft.league&&!draft.cup){alert("حداقل یکی از دو رقابت لیگ یا جام حذفی را فعال کن.");return;}
+ if(teamTotal(draft.players)>24){alert("حداکثر ۲۴ تیم می‌توان ثبت کرد.");return;}
+ var teams=makeTeams(players);
+ if(teams.length<2){alert("برای شروع حداقل دو تیم از دو بازیکن لازم است.");return;}
+ var t={title:(draft.title||"لیگ دورهمی").trim(),players:players,teams:teams,league:draft.league?createLeague(players,teams,draft):null,cup:draft.cup?createCup(teams,draft.cupTwoLeg):null,createdAt:new Date().toISOString()};
+ db.tournament=t;if(t.cup)advanceCup();activeTab=t.league?"league":"cup";save();render();
+}
+function leagueStats(){
+ var stats={};db.tournament.teams.forEach(function(t){stats[t.id]={team:t,played:0,w:0,d:0,l:0,gf:0,ga:0,pts:0};});
+ if(db.tournament.league)db.tournament.league.forEach(function(r){r.matches.forEach(function(m){if(!Number.isInteger(m.scoreHome)||!Number.isInteger(m.scoreAway))return;var h=stats[m.home],a=stats[m.away];h.played++;a.played++;h.gf+=m.scoreHome;h.ga+=m.scoreAway;a.gf+=m.scoreAway;a.ga+=m.scoreHome;if(m.scoreHome>m.scoreAway){h.w++;h.pts+=3;a.l++;}else if(m.scoreHome<m.scoreAway){a.w++;a.pts+=3;h.l++;}else{h.d++;a.d++;h.pts++;a.pts++;}});});
+ var list=Object.keys(stats).map(function(k){var s=stats[k];s.gd=s.gf-s.ga;return s;});
+ list.sort(function(a,b){return b.pts-a.pts||b.gd-a.gd||b.gf-a.gf||b.w-a.w||a.team.name.localeCompare(b.team.name,"fa");});return list;
+}
+function playerStats(teamStats){
+ var by={};db.tournament.players.forEach(function(p,i){by[i]={name:p.name,played:0,w:0,d:0,l:0,gf:0,ga:0,pts:0,gd:0};});
+ teamStats.forEach(function(s){var p=by[s.team.ownerIndex];["played","w","d","l","gf","ga","pts"].forEach(function(k){p[k]+=s[k];});});
+ return Object.keys(by).map(function(k){by[k].gd=by[k].gf-by[k].ga;return by[k];}).sort(function(a,b){return b.pts-a.pts||b.gd-a.gd||b.gf-a.gf;});
+}
+function teamTitle(id){var t=teamById(id);return esc(t.name);}
+function ownerTitle(id){return esc(teamById(id).owner);}
+function scoreVal(v){return Number.isInteger(v)?String(v):"";}
+function matchHtml(m,roundTitle){
+ var h='<article class="match"><div class="match-top"><span>'+esc(roundTitle)+'</span><span>'+(m.leg===2?"بازی برگشت":"بازی رفت")+'</span></div><div class="match-vs"><div class="side"><strong>'+teamTitle(m.home)+'</strong><small>'+ownerTitle(m.home)+' · میزبان</small></div><input class="score-input" type="number" min="0" max="99" inputmode="numeric" aria-label="گل میزبان" data-league-score="'+m.id+'" data-side="home" value="'+scoreVal(m.scoreHome)+'"><div class="vs">:</div><input class="score-input" type="number" min="0" max="99" inputmode="numeric" aria-label="گل میهمان" data-league-score="'+m.id+'" data-side="away" value="'+scoreVal(m.scoreAway)+'"><div class="side"><strong>'+teamTitle(m.away)+'</strong><small>'+ownerTitle(m.away)+' · میهمان</small></div></div><div class="match-result"><span>ثبت نتیجه</span><span class="'+(Number.isInteger(m.scoreHome)&&Number.isInteger(m.scoreAway)?"complete":"pending")+'">'+(Number.isInteger(m.scoreHome)&&Number.isInteger(m.scoreAway)?"نتیجه ثبت شد":"در انتظار نتیجه")+'</span></div></article>';
+ return h;
+}
+function renderLeague(){
+ var rounds=db.tournament.league;if(!rounds)return '<div class="empty">لیگ برای این رقابت فعال نشده است.</div>';
+ var played=0,total=0;rounds.forEach(function(r){r.matches.forEach(function(m){total++;if(Number.isInteger(m.scoreHome)&&Number.isInteger(m.scoreAway))played++;});});
+ var h='<section class="panel"><div class="section-title"><h2>برنامه مسابقات لیگ</h2><span class="pill">'+(db.draft.leagueTwoLeg?"رفت و برگشت":"تک‌بازی")+'</span></div>';
+ h+='<div class="stats-grid"><div class="stat"><b>'+db.tournament.players.length+'</b><span>بازیکن</span></div><div class="stat"><b>'+db.tournament.teams.length+'</b><span>تیم</span></div><div class="stat"><b>'+total+'</b><span>کل مسابقات</span></div><div class="stat"><b>'+played+'/'+total+'</b><span>بازی ثبت‌شده</span></div></div>';
+ h+='<div class="info">در هر هفته، هیچ تیمی بیش از یک مسابقه ندارد. تیم‌های یک بازیکن در لیگ با هم روبه‌رو نمی‌شوند.</div>';
+ rounds.forEach(function(r){h+='<div class="round-block"><h3 class="round-title">'+esc(r.title)+' <span class="tiny">· '+r.matches.length+' مسابقه</span></h3><div class="matches-grid">';r.matches.forEach(function(m){h+=matchHtml(m,r.title);});h+='</div></div>';});
+ h+='<div class="score-help">برای ثبت نتیجه، گل‌های میزبان و میهمان را وارد کن و از کادر خارج شو. نتایج بلافاصله ذخیره می‌شوند.</div></section>';return h;
+}
+function cupMatchHtml(m,roundIndex,roundTitle,twoLeg){
+ var h='<article class="match"><div class="match-top"><span>'+esc(roundTitle)+'</span><span>'+(twoLeg?"دو بازی":"تک‌بازی")+'</span></div>';
+ m.legs.forEach(function(l,li){
+  h+='<div class="tiny" style="text-align:center;margin:5px 0">'+(twoLeg?(li===0?"بازی رفت":"بازی برگشت"):"مسابقه")+'</div><div class="match-vs"><div class="side"><strong>'+teamTitle(l.home)+'</strong><small>'+ownerTitle(l.home)+'</small></div><input class="score-input" type="number" min="0" max="99" inputmode="numeric" data-cup-score="'+m.id+'" data-round="'+roundIndex+'" data-leg="'+li+'" data-side="home" value="'+scoreVal(l.homeGoals)+'"><div class="vs">:</div><input class="score-input" type="number" min="0" max="99" inputmode="numeric" data-cup-score="'+m.id+'" data-round="'+roundIndex+'" data-leg="'+li+'" data-side="away" value="'+scoreVal(l.awayGoals)+'"><div class="side"><strong>'+teamTitle(l.away)+'</strong><small>'+ownerTitle(l.away)+'</small></div></div>';
+ });
+ var agg=cupAggregate(m);if(twoLeg)h+='<div class="agg">مجموع گل‌ها: '+agg[m.a]+' - '+agg[m.b]+' · بدون قانون گل زده در خانه حریف</div>';
+ if(cupNeedsPens(m)){
+  h+='<div class="penalty"><label>'+teamTitle(m.a)+'<input type="number" min="0" max="30" inputmode="numeric" data-cup-pen="'+m.id+'" data-round="'+roundIndex+'" data-side="a" value="'+scoreVal(m.penA)+'" placeholder="پنالتی"></label><span class="tiny">پنالتی</span><label>'+teamTitle(m.b)+'<input type="number" min="0" max="30" inputmode="numeric" data-cup-pen="'+m.id+'" data-round="'+roundIndex+'" data-side="b" value="'+scoreVal(m.penB)+'" placeholder="پنالتی"></label></div>';
+ }
+ var win=cupWinner(m);h+='<div class="match-result"><span>وضعیت صعود</span><span class="'+(win?"complete":"pending")+'">'+(win?"صعود: "+teamTitle(win):(cupNeedsPens(m)?"نیازمند ثبت پنالتی":"در انتظار نتیجه"))+'</span></div></article>';return h;
+}
+function renderCup(){
+ var cup=db.tournament.cup;if(!cup)return '<div class="empty">جام حذفی برای این رقابت فعال نشده است.</div>';
+ var h='<section class="panel"><div class="section-title"><h2>جام حذفی</h2><span class="pill">'+(cup.twoLeg?"رفت و برگشت":"تک‌بازی")+'</span></div>';
+ h+='<div class="info">قرعه‌کشی بین تمام تیم‌ها انجام شده است. اگر تعداد تیم‌ها توانِ ۲ نباشد، بعضی تیم‌ها در دور اول استراحت می‌کنند و مستقیم به دور بعد می‌روند. در هر دور، قرعه‌کشی مجدد انجام می‌شود.</div>';
+ if(cup.champion){var champ=teamById(cup.champion);h+='<div class="champion"><div class="eyebrow">CHAMPIONS</div><b>قهرمان جام حذفی</b><div style="font-size:18px;margin-top:6px">'+esc(champ.name)+'</div><div class="tiny">'+esc(champ.owner)+'</div></div>';}
+ cup.rounds.forEach(function(r,ri){
+  h+='<div class="round-block"><h3 class="round-title">'+esc(r.title)+'</h3>';
+  if(r.byes.length){h+='<div class="round-info">این تیم‌ها در این مرحله استراحت دارند و مستقیم صعود می‌کنند:</div><div class="bye-list">';r.byes.forEach(function(id){var t=teamById(id);h+='<span class="bye">'+esc(t.name)+' · '+esc(t.owner)+'</span>';});h+='</div>';}
+  if(r.matches.length){h+='<div class="matches-grid">';r.matches.forEach(function(m){h+=cupMatchHtml(m,ri,r.title,cup.twoLeg);});h+='</div>';}
+  h+='</div>';
+ });
+ h+='</section>';return h;
+}
+function renderTable(){
+ var teams=leagueStats();var players=playerStats(teams);var completed=0,total=0;db.tournament.league.forEach(function(r){r.matches.forEach(function(m){total++;if(Number.isInteger(m.scoreHome)&&Number.isInteger(m.scoreAway))completed++;});});
+ var h='<section class="panel"><div class="section-title"><h2>جدول رده‌بندی تیم‌ها</h2><span class="pill">'+completed+' از '+total+' مسابقه ثبت شده</span></div>';
+ h+='<div class="table-wrap"><table><thead><tr><th>رتبه</th><th>تیم</th><th>بازی</th><th>برد</th><th>مساوی</th><th>باخت</th><th>گل زده</th><th>گل خورده</th><th>تفاضل</th><th>امتیاز</th></tr></thead><tbody>';
+ teams.forEach(function(s,i){h+='<tr><td class="rank">'+(i+1)+'</td><td class="team-name-cell">'+esc(s.team.name)+'<span class="player-tag">'+esc(s.team.owner)+'</span></td><td>'+s.played+'</td><td>'+s.w+'</td><td>'+s.d+'</td><td>'+s.l+'</td><td>'+s.gf+'</td><td>'+s.ga+'</td><td>'+s.gd+'</td><td><b>'+s.pts+'</b></td></tr>';});
+ h+='</tbody></table></div><h3 class="player-table-title">جدول عملکرد بازیکنان (مجموع تیم‌های هر نفر)</h3><div class="table-wrap"><table><thead><tr><th>رتبه</th><th>بازیکن</th><th>بازی تیم‌ها</th><th>برد</th><th>مساوی</th><th>باخت</th><th>تفاضل گل</th><th>امتیاز</th></tr></thead><tbody>';
+ players.forEach(function(p,i){h+='<tr><td class="rank">'+(i+1)+'</td><td class="team-name-cell">'+esc(p.name)+'</td><td>'+p.played+'</td><td>'+p.w+'</td><td>'+p.d+'</td><td>'+p.l+'</td><td>'+p.gd+'</td><td><b>'+p.pts+'</b></td></tr>';});
+ h+='</tbody></table></div><div class="score-help">امتیاز هر برد ۳، مساوی ۱ و باخت صفر است. جدول بازیکنان مجموع عملکرد تمام تیم‌های همان بازیکن را نشان می‌دهد.</div></section>';return h;
+}
+function renderDashboard(){
+ var t=db.tournament;var tabs=[];if(t.league)tabs.push(["league","لیگ دوره‌ای"]);if(t.cup)tabs.push(["cup","جام حذفی"]);if(t.league)tabs.push(["table","جدول و آمار"]);
+ if(!tabs.some(function(x){return x[0]===activeTab;}))activeTab=tabs[0][0];
+ var totalLeague=0,doneLeague=0;if(t.league)t.league.forEach(function(r){r.matches.forEach(function(m){totalLeague++;if(Number.isInteger(m.scoreHome)&&Number.isInteger(m.scoreAway))doneLeague++;});});
+ var h='<section class="hero"><div class="eyebrow">MATCH NIGHT · ACTIVE TOURNAMENT</div><h2>'+esc(t.title)+'</h2><p>'+t.players.length+' بازیکن · '+t.teams.length+' تیم · نتایج خودکار ذخیره می‌شوند.</p></section>';
+ h+='<div class="stats-grid"><div class="stat"><b>'+t.players.length+'</b><span>بازیکن</span></div><div class="stat"><b>'+t.teams.length+'</b><span>تیم</span></div><div class="stat"><b>'+doneLeague+'</b><span>بازی لیگ ثبت‌شده</span></div><div class="stat"><b>'+(totalLeague-doneLeague)+'</b><span>بازی لیگ باقی‌مانده</span></div></div>';
+ h+='<div class="toolbar"><div class="tabs">';
+ tabs.forEach(function(x){h+='<button class="tab '+(activeTab===x[0]?'active':'')+'" data-tab="'+x[0]+'">'+x[1]+'</button>';});
+ h+='</div><button class="btn small danger" data-action="new">شروع رقابت جدید</button></div>';
+ if(activeTab==="league")h+=renderLeague();else if(activeTab==="cup")h+=renderCup();else h+=renderTable();
+ return h;
+}
+function render(){app.innerHTML=db.tournament?renderDashboard():setupHtml();}
+function readNumber(v){if(v==="")return null;var n=Number(v);if(!Number.isInteger(n)||n<0||n>99)return null;return n;}
+function exportBackup(){
+ var data=JSON.stringify(db,null,2);var blob=new Blob([data],{type:"application/json"});var url=URL.createObjectURL(blob);var a=document.createElement("a");a.href=url;a.download="ps5-league-backup.json";document.body.appendChild(a);a.click();a.remove();URL.revokeObjectURL(url);
+}
+function importBackup(file){
+ var reader=new FileReader();reader.onload=function(){try{var x=JSON.parse(reader.result);if(!x||!x.draft||!Array.isArray(x.draft.players))throw new Error("invalid");db=x;save();render();alert("اطلاعات با موفقیت بازیابی شد.");}catch(e){alert("فایل پشتیبان معتبر نیست.");}};reader.readAsText(file);
+}
+document.addEventListener("input",function(e){
+ var el=e.target;
+ if(el.hasAttribute("data-player-name")){var i=Number(el.getAttribute("data-player-name"));if(db.draft.players[i]){db.draft.players[i].name=el.value;save();}}
+ if(el.hasAttribute("data-team-name")){var i2=Number(el.getAttribute("data-team-name")),j=Number(el.getAttribute("data-team-index"));if(db.draft.players[i2]){db.draft.players[i2].teams[j]=el.value;save();}}
+});
+document.addEventListener("change",function(e){
+ var el=e.target;
+ if(el.id==="playerCount"){
+  var n=Number(el.value);while(db.draft.players.length<n)db.draft.players.push(makePlayer(db.draft.players.length,n));while(db.draft.players.length>n)db.draft.players.pop();
+  var total=teamTotal(db.draft.players);while(total>24){var changed=false;for(var z=db.draft.players.length-1;z>=0;z--){if(db.draft.players[z].teams.length>1){db.draft.players[z].teams.pop();total--;changed=true;break;}}if(!changed)break;}
+  save();render();return;
+ }
+ if(el.id==="competitionTitle"){db.draft.title=el.value;save();return;}
+ if(el.hasAttribute("data-team-count")){
+  var pi=Number(el.getAttribute("data-team-count"));var count=Number(el.value);var other=teamTotal(db.draft.players)-db.draft.players[pi].teams.length;count=Math.min(count,24-other);
+  while(db.draft.players[pi].teams.length<count)db.draft.players[pi].teams.push("تیم "+(db.draft.players[pi].teams.length+1));
+  while(db.draft.players[pi].teams.length>count)db.draft.players[pi].teams.pop();
+  save();render();return;
+ }
+ if(el.id==="enableLeague"){db.draft.league=el.checked;save();}
+ if(el.id==="enableCup"){db.draft.cup=el.checked;save();}
+ if(el.id==="leagueTwoLeg"){db.draft.leagueTwoLeg=el.checked;save();render();}
+ if(el.id==="cupTwoLeg"){db.draft.cupTwoLeg=el.checked;save();render();}
+ if(el.id==="strategy"){db.draft.strategy=el.value;save();}
+ if(el.hasAttribute("data-league-score")){
+  var mid=el.getAttribute("data-league-score"),side=el.getAttribute("data-side"),value=readNumber(el.value);
+  db.tournament.league.forEach(function(r){r.matches.forEach(function(m){if(m.id===mid)m[side==="home"?"scoreHome":"scoreAway"]=value;});});save();render();return;
+ }
+ if(el.hasAttribute("data-cup-score")){
+  var cmid=el.getAttribute("data-cup-score"),ri=Number(el.getAttribute("data-round")),li=Number(el.getAttribute("data-leg")),cs=el.getAttribute("data-side"),cv=readNumber(el.value);
+  var cup=db.tournament.cup;cup.rounds=cup.rounds.slice(0,ri+1);cup.champion=null;
+  var round=cup.rounds[ri];var match=round.matches.find(function(m){return m.id===cmid;});if(match)match.legs[li][cs==="home"?"homeGoals":"awayGoals"]=cv;
+  advanceCup();save();render();return;
+ }
+ if(el.hasAttribute("data-cup-pen")){
+  var pmid=el.getAttribute("data-cup-pen"),pri=Number(el.getAttribute("data-round")),ps=el.getAttribute("data-side"),pv=readNumber(el.value);
+  var cup2=db.tournament.cup;cup2.rounds=cup2.rounds.slice(0,pri+1);cup2.champion=null;var mr=cup2.rounds[pri].matches.find(function(m){return m.id===pmid;});if(mr)mr[ps==="a"?"penA":"penB"]=pv;
+  advanceCup();save();render();return;
+ }
+});
+document.addEventListener("click",function(e){
+ var btn=e.target.closest("button");if(!btn)return;
+ if(btn.hasAttribute("data-action")){
+  var action=btn.getAttribute("data-action");
+  if(action==="generate"){createTournament();return;}
+  if(action==="new"){if(confirm("رقابت فعلی بسته می‌شود؛ نتایج آن فقط در فایل پشتیبان باقی می‌ماند. به تنظیمات برگردیم؟")){db.tournament=null;activeTab="league";save();render();}return;}
+ }
+ if(btn.hasAttribute("data-tab")){activeTab=btn.getAttribute("data-tab");render();return;}
+});
+document.getElementById("backupBtn").addEventListener("click",exportBackup);
+document.getElementById("restoreBtn").addEventListener("click",function(){document.getElementById("restoreFile").click();});
+document.getElementById("restoreFile").addEventListener("change",function(e){if(e.target.files&&e.target.files[0])importBackup(e.target.files[0]);e.target.value="";});
+render();
+})();
+</script>
+</body>
+</html>
