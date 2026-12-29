@@ -93,3 +93,5 @@ jobs:
       - name: Deploy to GitHub Pages
         id: deployment
         uses: actions/deploy-pages@v4
+
+# Re-publish the clean Gaam-only Pages bundle after removing the unrelated PS5 site.
