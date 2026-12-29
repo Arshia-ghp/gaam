@@ -263,7 +263,7 @@ document.addEventListener("click",function(e){
  if(btn.hasAttribute("data-action")){
   var action=btn.getAttribute("data-action");
   if(action==="generate"){createTournament();return;}
-  if(action==="new"){if(confirm("رقابت فعلی بسته می‌شود؛ نتایج آن فقط در فایل پشتیبان باقی می‌ماند. به تنظیمات برگردیم؟")){db.tournament=null;activeTab="league";save();render();}return;}
+  if(action==="new"){if(confirm("رقابت فعلی از صفحه خارج و حذف می‌شود. در صورت نیاز، قبل از ادامه از آن پشتیبان بگیر. به تنظیمات برگردیم؟")){db.tournament=null;activeTab="league";save();render();}return;}
  }
  if(btn.hasAttribute("data-tab")){activeTab=btn.getAttribute("data-tab");render();return;}
 });
